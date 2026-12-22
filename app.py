@@ -215,20 +215,19 @@ try:
 
     st.subheader("Menu performance")
     st.dataframe(products, use_container_width=True)
-# PROFITABILITY DASHBOARD
+    # PROFITABILITY DASHBOARD
 
-if cost_file is not None:
+    if cost_file is not None:
 
-    st.divider()
-    st.header("Profitability Analysis")
+        st.divider()
+        st.header("Profitability Analysis")
 
-    analysed_df = df.dropna(subset=["unit_cost"]).copy()
+        analysed_df = df.dropna(subset=["unit_cost"]).copy()
 
-    if analysed_df.empty:
-        st.warning(
-            "No matching menu items were found in the cost file."
-        )
-
+        if analysed_df.empty:
+            st.warning(
+                "No matching menu items were found in the cost file."
+            )
     else:
         total_revenue = analysed_df["revenue"].sum()
         total_cost = analysed_df["total_cost"].sum()
@@ -418,19 +417,19 @@ if cost_file is not None:
                 Give practical, evidence-based suggestions.
                 """
                 if cost_file is not None and not analysed_df.empty:
-    business_context += f"""
+                    business_context += f"""
 
-    PROFITABILITY DATA:
-    {profit_products.to_string(index=False)}
+                    PROFITABILITY DATA:
+                    {profit_products.to_string(index=False)}
 
-    Total matched revenue: ₹{total_revenue:,.2f}
-    Total ingredient cost: ₹{total_cost:,.2f}
-    Total gross profit: ₹{total_profit:,.2f}
-    Gross profit margin: {profit_margin:.1f}%
+                    Total matched revenue: ₹{total_revenue:,.2f}
+                    Total ingredient cost: ₹{total_cost:,.2f}
+                    Total gross profit: ₹{total_profit:,.2f}
+                    Gross profit margin: {profit_margin:.1f}%
 
-    Remember: these figures deduct ingredient costs only,
-    not all restaurant operating expenses.
-    """
+                    Remember: these figures deduct ingredient costs only,
+                    not all restaurant operating expenses.
+                    """
 
                 recent_history = st.session_state.ai_messages[-9:]
 
