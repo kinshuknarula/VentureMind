@@ -79,71 +79,72 @@ if uploaded_file is None:
 
     st.subheader("What VENTUREMIND can analyse")
 
-# FAIR COMPARISON USING DAILY AVERAGES
 
-    days1 = len(period1_dates)
-    days2 = len(period2_dates)
+        # FAIR COMPARISON USING DAILY AVERAGES
 
-    avg_daily_revenue1 = revenue1 / days1
-    avg_daily_revenue2 = revenue2 / days2
+        days1 = len(period1_dates)
+        days2 = len(period2_dates)
 
-    avg_daily_orders1 = orders1 / days1
-    avg_daily_orders2 = orders2 / days2
+        if days1 > 0 and days2 > 0:
 
-    def calculate_change(old, new):
-        if old == 0:
-            return None
-        return ((new - old) / old) * 100
+            avg_daily_revenue1 = revenue1 / days1
+            avg_daily_revenue2 = revenue2 / days2
 
-    daily_revenue_change = calculate_change(
-        avg_daily_revenue1,
-        avg_daily_revenue2
-    )
+            avg_daily_orders1 = orders1 / days1
+            avg_daily_orders2 = orders2 / days2
 
-    daily_orders_change = calculate_change(
-        avg_daily_orders1,
-        avg_daily_orders2
-    )
+            def calculate_change(old, new):
+                if old == 0:
+                    return None
+                return ((new - old) / old) * 100
 
-    c1, c2, c3 = st.columns(3)
+            daily_revenue_change = calculate_change(
+                avg_daily_revenue1,
+                avg_daily_revenue2
+            )
 
-    c1.metric(
-        "Average Daily Revenue",
-        f"₹{avg_daily_revenue2:,.2f}",
-        delta=(
-            f"{daily_revenue_change:+.1f}%"
-            if daily_revenue_change is not None
-            else "No previous baseline"
-        )
-    )
+            daily_orders_change = calculate_change(
+                avg_daily_orders1,
+                avg_daily_orders2
+            )
 
-    c2.metric(
-        "Average Daily Orders",
-        f"{avg_daily_orders2:.1f}",
-        delta=(
-            f"{daily_orders_change:+.1f}%"
-            if daily_orders_change is not None
-            else "No previous baseline"
-        )
-    )
+            c1, c2, c3 = st.columns(3)
 
-    c3.metric(
-        "Average Order Value",
-        f"₹{average2:,.2f}",
-        delta=(
-            f"{average_change:+.1f}%"
-            if average_change is not None
-            else "No previous baseline"
-        )
-    )
+            c1.metric(
+                "Average Daily Revenue",
+                f"₹{avg_daily_revenue2:,.2f}",
+                delta=(
+                    f"{daily_revenue_change:+.1f}%"
+                    if daily_revenue_change is not None
+                    else "No previous baseline"
+                )
+            )
 
-    st.caption(
-        f"Daily averages compare {days1} days in the earlier period "
-        f"with {days2} days in the recent period."
-    )
+            c2.metric(
+                "Average Daily Orders",
+                f"{avg_daily_orders2:.1f}",
+                delta=(
+                    f"{daily_orders_change:+.1f}%"
+                    if daily_orders_change is not None
+                    else "No previous baseline"
+                )
+            )
 
-    
-    st.stop()
+            c3.metric(
+                "Average Order Value",
+                f"₹{average2:,.2f}",
+                delta=(
+                    f"{average_change:+.1f}%"
+                    if average_change is not None
+                    else "No previous baseline"
+                )
+            )
+
+            st.caption(
+                f"Daily averages compare {days1} days in the earlier "
+                f"period with {days2} days in the recent period."
+            )
+
 
 try:
     # LOAD DATA
