@@ -108,10 +108,18 @@ if uploaded_file is None:
 
 try:
     # LOAD DATA
+      
+    if uploaded_file is None:
+        st.info("Please upload a sales data file to begin.")
+        st.stop()
+
     if uploaded_file.name.endswith(".csv"):
         df = pd.read_csv(uploaded_file)
     else:
         df = pd.read_excel(uploaded_file)
+
+
+
 
     required = [
         "order_date",
