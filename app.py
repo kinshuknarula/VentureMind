@@ -15,14 +15,36 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-.main {background-color: #ffffff;}
-h1, h2, h3 {color: #172554;}
-[data-testid="stMetric"] {
-    background: #f8fafc;
-    padding: 18px;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
+
+/* Theme-aware dashboard background */
+.stApp {
+    background-color: var(--background-color);
 }
+
+/* Metric cards */
+[data-testid="stMetric"] {
+    background-color: var(--secondary-background-color);
+    padding: 18px;
+    border: 1px solid var(--border-color, rgba(128,128,128,0.25));
+    border-radius: 12px;
+    transition: all 0.2s ease;
+}
+
+/* Metric labels */
+[data-testid="stMetricLabel"] {
+    color: var(--text-color);
+}
+
+/* Metric values */
+[data-testid="stMetricValue"] {
+    color: var(--text-color);
+}
+
+/* Headings */
+h1, h2, h3 {
+    color: var(--text-color);
+}
+
 </style>
 """, unsafe_allow_html=True)
 
