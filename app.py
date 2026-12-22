@@ -216,7 +216,78 @@ if cost_file is not None:
 
     st.subheader("Menu performance")
     st.dataframe(products, use_container_width=True)
+# PROFITABILITY DASHBOARD
 
+if cost_file is not None:
+
+    st.divider()
+    st.header("Profitability Analysis")
+
+    analysed_df = df.dropna(subset=["unit_cost"]).copy()
+
+    if analysed_df.empty:
+        st.warning(
+            "No matching menu items were found in the cost file."
+        )
+
+    else:
+        total_revenue = analysed_df["revenue"].sum()
+        total_cost = analysed_df["total_cost"].sum()
+        total_profit = analysed_df["gross_profit"].sum()
+
+        profit_margin = (
+            total_profit / total_revenue * 100
+            if total_revenue else 0
+        )
+
+        p1, p2, p3, p4 = st.columns(4)
+
+        p1.metric("Matched revenue", f"₹{total_revenue:,.2f}")
+        p2.metric("Ingredient cost", f"₹{total_cost:,.2f}")
+        p3.metric("Gross profit", f"₹{total_profit:,.2f}")
+        p4.metric("Gross margin", f"{profit_margin:.1f}%")
+
+        profit_products = (
+            analysed_df.groupby("item")
+            .agg(
+                Revenue=("revenue", "sum"),
+                Ingredient_Cost=("total_cost", "sum"),
+                Gross_Profit=("gross_profit", "sum"),
+                Quantity_Sold=("quantity", "sum")
+            )
+            .reset_index()
+        )
+
+        profit_products["Profit_Margin_%"] = (
+            profit_products["Gross_Profit"]
+            / profit_products["Revenue"].replace(0, float("nan"))
+            * 100
+        )
+
+        profit_products = profit_products.sort_values(
+            "Gross_Profit",
+            ascending=False
+        )
+
+        st.subheader("Profitability by menu item")
+
+        st.dataframe(
+            profit_products,
+            use_container_width=True
+        )
+
+        most_profitable = profit_products.iloc[0]
+
+        st.success(
+            f"Highest gross profit: {most_profitable['item']} "
+            f"with ₹{most_profitable['Gross_Profit']:,.2f}."
+        )
+
+        st.info(
+            "Gross profit here deducts the supplied ingredient costs only. "
+            "It does not include rent, salaries, utilities, taxes, "
+            "delivery fees or other operating expenses."
+        )
     # BUSINESS INTELLIGENCE ENGINE
     st.divider()
     st.header("VENTUREMIND Intelligence")
@@ -347,6 +418,20 @@ if cost_file is not None:
                 Answer the owner's question clearly.
                 Give practical, evidence-based suggestions.
                 """
+                if cost_file is not None and not analysed_df.empty:
+    business_context += f"""
+
+    PROFITABILITY DATA:
+    {profit_products.to_string(index=False)}
+
+    Total matched revenue: ₹{total_revenue:,.2f}
+    Total ingredient cost: ₹{total_cost:,.2f}
+    Total gross profit: ₹{total_profit:,.2f}
+    Gross profit margin: {profit_margin:.1f}%
+
+    Remember: these figures deduct ingredient costs only,
+    not all restaurant operating expenses.
+    """
 
                 recent_history = st.session_state.ai_messages[-9:]
 
