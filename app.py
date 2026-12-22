@@ -1,4 +1,7 @@
 
+
+import time
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -28,6 +31,7 @@ st.caption("Your business data. Your next big decision.")
 st.divider()
 
 st.sidebar.header("Business dashboard")
+
 uploaded_file = st.sidebar.file_uploader(
     "Upload restaurant sales data",
     type=["csv", "xlsx"]
@@ -37,22 +41,40 @@ st.sidebar.info("Upload a sales file to begin your analysis.")
 
 if uploaded_file is None:
     st.subheader("Welcome to your business intelligence dashboard")
-    st.write("Upload a CSV or Excel sales report to discover what's happening in your restaurant.")
-    st.info("Your data stays within this app session. Avoid uploading sensitive customer information.")
+    st.write(
+        "Upload a CSV or Excel sales report to discover "
+        "what's happening in your restaurant."
+    )
+    st.info(
+        "Avoid uploading sensitive customer information. "
+        "When you use AI analysis, relevant business data is "
+        "sent to Google's Gemini API for processing."
+    )
+
     st.subheader("What VENTUREMIND can analyse")
+
     c1, c2, c3 = st.columns(3)
     c1.metric("Revenue", "—", "Sales performance")
     c2.metric("Orders", "—", "Order volume")
     c3.metric("Average order", "—", "Order value")
+
     st.stop()
 
 try:
+    # LOAD DATA
     if uploaded_file.name.endswith(".csv"):
         df = pd.read_csv(uploaded_file)
     else:
         df = pd.read_excel(uploaded_file)
 
-    required = ["order_date", "order_id", "item", "quantity", "unit_price"]
+    required = [
+        "order_date",
+        "order_id",
+        "item",
+        "quantity",
+        "unit_price"
+    ]
+
     missing = [col for col in required if col not in df.columns]
 
     if missing:
@@ -60,43 +82,85 @@ try:
         st.write("Required columns:", ", ".join(required))
         st.stop()
 
-    df["order_date"] = pd.to_datetime(df["order_date"], errors="coerce")
-    df["quantity"] = pd.to_numeric(df["quantity"], errors="coerce")
-    df["unit_price"] = pd.to_numeric(df["unit_price"], errors="coerce")
+    # CLEAN DATA
+    df["order_date"] = pd.to_datetime(
+        df["order_date"],
+        errors="coerce"
+    )
+
+    df["quantity"] = pd.to_numeric(
+        df["quantity"],
+        errors="coerce"
+    )
+
+    df["unit_price"] = pd.to_numeric(
+        df["unit_price"],
+        errors="coerce"
+    )
+
     df = df.dropna(subset=required)
 
-    df = df[(df["quantity"] > 0) & (df["unit_price"] >= 0)]
+    df = df[
+        (df["quantity"] > 0) &
+        (df["unit_price"] >= 0)
+    ]
+
     df["revenue"] = df["quantity"] * df["unit_price"]
 
     if df.empty:
         st.error("No valid sales records found.")
         st.stop()
 
+    # BUSINESS METRICS
     revenue = df["revenue"].sum()
     orders = df["order_id"].nunique()
     items = df["quantity"].sum()
     average = revenue / orders if orders else 0
 
     st.subheader("Your business at a glance")
+
     a, b, c, d = st.columns(4)
+
     a.metric("Total revenue", f"₹{revenue:,.2f}")
     b.metric("Total orders", f"{orders:,}")
     c.metric("Items sold", f"{items:,.0f}")
     d.metric("Average order value", f"₹{average:,.2f}")
 
+    # REVENUE OVER TIME
     st.divider()
     st.subheader("Revenue over time")
-    daily = df.groupby(df["order_date"].dt.date)["revenue"].sum().reset_index()
+
+    daily = (
+        df.groupby(df["order_date"].dt.date)["revenue"]
+        .sum()
+        .reset_index()
+    )
+
     daily.columns = ["Date", "Revenue"]
-    fig = px.line(daily, x="Date", y="Revenue", markers=True)
+
+    fig = px.line(
+        daily,
+        x="Date",
+        y="Revenue",
+        markers=True
+    )
+
     fig.update_layout(template="plotly_white")
+
     st.plotly_chart(fig, use_container_width=True)
 
+    # MENU PERFORMANCE
     st.subheader("Top-performing menu items")
-    products = df.groupby("item").agg(
-        Revenue=("revenue", "sum"),
-        Quantity_Sold=("quantity", "sum")
-    ).sort_values("Revenue", ascending=False).reset_index()
+
+    products = (
+        df.groupby("item")
+        .agg(
+            Revenue=("revenue", "sum"),
+            Quantity_Sold=("quantity", "sum")
+        )
+        .sort_values("Revenue", ascending=False)
+        .reset_index()
+    )
 
     fig2 = px.bar(
         products.head(10),
@@ -105,12 +169,14 @@ try:
         color="Revenue",
         title="Top 10 items by revenue"
     )
+
     fig2.update_layout(template="plotly_white")
+
     st.plotly_chart(fig2, use_container_width=True)
 
     st.subheader("Menu performance")
     st.dataframe(products, use_container_width=True)
-    
+
     # BUSINESS INTELLIGENCE ENGINE
     st.divider()
     st.header("VENTUREMIND Intelligence")
@@ -173,8 +239,8 @@ try:
         )
 
     st.info(
-        "These are data-based observations, not proof of "
-        "causation. Profitability cannot be determined without cost data."
+        "These are data-based observations, not proof of causation. "
+        "Profitability cannot be determined without cost data."
     )
 
     # AI BUSINESS ANALYST
@@ -190,6 +256,7 @@ try:
     if "ai_messages" not in st.session_state:
         st.session_state.ai_messages = []
 
+    # DISPLAY CHAT HISTORY
     for message in st.session_state.ai_messages:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
@@ -209,86 +276,110 @@ try:
 
         with st.chat_message("assistant"):
             with st.spinner("Analysing your business..."):
-                try:
-                    api_key = st.secrets["GEMINI_API_KEY"]
-                    client = genai.Client(api_key=api_key)
 
-                    business_context = f"""
-                    You are VENTUREMIND, an expert restaurant
-                    business analyst.
+                answer = None
 
-                    Analyse ONLY the supplied business data.
-                    Never invent numbers or claim causation
-                    without evidence.
-                    Clearly distinguish facts from suggestions.
-                    If information is missing, say so.
-                    Do not claim to know profit because costs
-                    have not been supplied.
+                # BUILD BUSINESS CONTEXT
+                business_context = f"""
+                You are VENTUREMIND, an expert restaurant
+                business analyst.
 
-                    BUSINESS METRICS:
-                    Total revenue: ₹{revenue:,.2f}
-                    Total orders: {orders}
-                    Items sold: {items}
-                    Average order value: ₹{average:,.2f}
+                Analyse ONLY the supplied business data.
+                Never invent numbers or claim causation
+                without evidence.
+                Clearly distinguish facts from suggestions.
+                If information is missing, say so.
+                Do not claim to know profit because costs
+                have not been supplied.
 
-                    MENU PERFORMANCE:
-                    {products.to_string(index=False)}
+                BUSINESS METRICS:
+                Total revenue: ₹{revenue:,.2f}
+                Total orders: {orders}
+                Items sold: {items}
+                Average order value: ₹{average:,.2f}
 
-                    DAILY REVENUE:
-                    {daily.to_string(index=False)}
+                MENU PERFORMANCE:
+                {products.to_string(index=False)}
 
-                    Answer the owner's question clearly.
-                    Give practical, evidence-based suggestions.
-                    """
+                DAILY REVENUE:
+                {daily.to_string(index=False)}
 
-                    recent_history = st.session_state.ai_messages[-9:]
+                Answer the owner's question clearly.
+                Give practical, evidence-based suggestions.
+                """
 
-                    conversation = "\n".join(
-                        f"{m['role']}: {m['content']}"
-                        for m in recent_history
-                    )
+                recent_history = st.session_state.ai_messages[-9:]
 
-                    response = client.models.generate_content(
-                        model="gemini-3.5-flash",
-                        contents=(
-                            business_context
-                            + "\nCONVERSATION:\n"
-                            + conversation
+                conversation = "\n".join(
+                    f"{m['role']}: {m['content']}"
+                    for m in recent_history
+                )
+
+                # RETRY TEMPORARY GEMINI ERRORS
+                for attempt in range(3):
+                    try:
+                        api_key = st.secrets["GEMINI_API_KEY"]
+
+                        client = genai.Client(api_key=api_key)
+
+                        response = client.models.generate_content(
+                            model="gemini-3.5-flash-lite",
+                            contents=(
+                                business_context
+                                + "\nCONVERSATION:\n"
+                                + conversation
+                            )
                         )
-                    )
 
-                    answer = response.text or (
-                        "I couldn't generate a response. "
-                        "Please try again."
-                    )
+                        answer = response.text or (
+                            "I couldn't generate a response. "
+                            "Please try again."
+                        )
 
-                except Exception as e:
-                   
-    error_message = str(e)
+                        break
 
-    if "503" in error_message or "UNAVAILABLE" in error_message:
-        answer = (
-            "VENTUREMIND AI is temporarily experiencing high demand. "
-            "Your dashboard and business analytics are still available. "
-            "Please try asking again in a minute."
-        )
-    else:
-        answer = (
-            "VENTUREMIND couldn't complete your request. "
-            "Please try again shortly."
-        )
+                    except Exception as e:
+                        error_message = str(e)
+
+                        if (
+                            "503" in error_message
+                            or "UNAVAILABLE" in error_message
+                        ):
+                            if attempt < 2:
+                                time.sleep(2 ** attempt)
+                            else:
+                                answer = (
+                                    "VENTUREMIND AI is temporarily "
+                                    "experiencing high demand. "
+                                    "Your dashboard and business "
+                                    "analytics are still available. "
+                                    "Please try again shortly."
+                                )
+
+                        else:
+                            answer = (
+                                "VENTUREMIND couldn't complete your "
+                                "request. Please check the AI service "
+                                "configuration and try again."
+                            )
+                            break
+
                 st.markdown(answer)
 
-        st.session_state.ai_messages.append({
-            "role": "assistant",
-            "content": answer
-        })
+            st.session_state.ai_messages.append({
+                "role": "assistant",
+                "content": answer
+            })
 
+    # CLEAR CONVERSATION
     if st.button("Clear conversation"):
         st.session_state.ai_messages = []
         st.rerun()
 
     st.success("Analysis complete. Your data has been processed.")
 
-except Exception as e:
-    st.error(f"Could not analyse this file: {e}")
+except Exception:
+    st.error(
+        "VENTUREMIND couldn't analyse this file. "
+        "Please check your file format and data, then try again."
+    )
