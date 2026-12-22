@@ -110,7 +110,43 @@ try:
     ]
 
     df["revenue"] = df["quantity"] * df["unit_price"]
+# PROFITABILITY ANALYSIS
 
+costs = None
+
+if cost_file is not None:
+    costs = pd.read_csv(cost_file)
+
+    required_cost_columns = ["item", "unit_cost"]
+
+    missing_cost_columns = [
+        col for col in required_cost_columns
+        if col not in costs.columns
+    ]
+
+    if missing_cost_columns:
+        st.error(
+            "Cost file is missing columns: "
+            + ", ".join(missing_cost_columns)
+        )
+        st.stop()
+
+    costs["unit_cost"] = pd.to_numeric(
+        costs["unit_cost"],
+        errors="coerce"
+    )
+
+    costs = costs.dropna(subset=["item", "unit_cost"])
+
+    costs = costs[costs["unit_cost"] >= 0]
+
+    costs = costs.groupby("item", as_index=False)["unit_cost"].mean()
+
+    df = df.merge(costs, on="item", how="left")
+
+    df["total_cost"] = df["quantity"] * df["unit_cost"]
+    df["gross_profit"] = df["revenue"] - df["total_cost"]
+    
     if df.empty:
         st.error("No valid sales records found.")
         st.stop()
