@@ -329,40 +329,127 @@ try:
 
     st.plotly_chart(fig, use_container_width=True)
 
-    # MENU PERFORMANCE
-    st.subheader("Top-performing menu items")
+   
+    # MENU PERFORMANCE INTELLIGENCE
+
+    st.divider()
+    st.header("Menu Performance Intelligence")
 
     products = (
         df.groupby("item")
         .agg(
             Revenue=("revenue", "sum"),
-            Quantity_Sold=("quantity", "sum")
+            Quantity_Sold=("quantity", "sum"),
+            Order_Count=("order_id", "nunique")
         )
         .sort_values("Revenue", ascending=False)
         .reset_index()
     )
+
+    # KEY MENU INSIGHTS
+
+    best_selling = products.sort_values(
+        "Quantity_Sold", ascending=False
+    ).iloc[0]
+
+    revenue_leader = products.iloc[0]
+
+    lowest_selling = products.sort_values(
+        "Quantity_Sold", ascending=True
+    ).iloc[0]
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Best-selling item",
+        best_selling["item"],
+        f'{best_selling["Quantity_Sold"]:.0f} units sold'
+    )
+
+    col2.metric(
+        "Revenue leader",
+        revenue_leader["item"],
+        f'₹{revenue_leader["Revenue"]:,.2f}'
+    )
+
+    col3.metric(
+        "Lowest-selling item",
+        lowest_selling["item"],
+        f'{lowest_selling["Quantity_Sold"]:.0f} units sold'
+    )
+
+    # TOP 10 REVENUE CHART
+
+    st.subheader("Top 10 items by revenue")
 
     fig2 = px.bar(
         products.head(10),
         x="item",
         y="Revenue",
         color="Revenue",
-        title="Top 10 items by revenue"
+        title="Menu revenue performance"
     )
 
     fig2.update_layout(template="plotly_white")
 
     st.plotly_chart(fig2, use_container_width=True)
 
-    st.subheader("Menu performance")
-    st.dataframe(products, use_container_width=True)
+    # MENU PERFORMANCE TABLE
 
+    st.subheader("Detailed menu performance")
+
+    st.dataframe(
+        products,
+        use_container_width=True
+    )
+
+    # MENU PERFORMANCE INSIGHTS
+
+    st.subheader("Automatic Menu Insights")
+
+    average_quantity = products["Quantity_Sold"].mean()
+    average_revenue = products["Revenue"].mean()
+
+    low_selling_items = products[
+        products["Quantity_Sold"] < average_quantity * 0.5
+    ]
+
+    high_revenue_low_volume = products[
+        (products["Revenue"] > average_revenue) &
+        (products["Quantity_Sold"] < average_quantity)
+    ]
+
+    if not low_selling_items.empty:
+        st.warning(
+            "Items with comparatively low sales volume: "
+            + ", ".join(low_selling_items["item"].astype(str).tolist())
+        )
+    else:
+        st.success("No menu items have particularly low sales volume.")
+
+    if not high_revenue_low_volume.empty:
+        st.info(
+            "High-revenue items with below-average sales volume: "
+            + ", ".join(
+                high_revenue_low_volume["item"].astype(str).tolist()
+            )
+        )
+    else:
+        st.info("No high-revenue, below-average-volume items identified.")
+
+    st.caption(
+        "These insights are based on the uploaded sales data. "
+        "Low sales do not necessarily mean an item is unprofitable."
+    )
+
+    # PROFITABILITY VARIABLES
 
     profit_products = None
     total_revenue = 0
     total_cost = 0
     total_profit = 0
     profit_margin = 0
+
     
     # PROFITABILITY DASHBOARD
 
