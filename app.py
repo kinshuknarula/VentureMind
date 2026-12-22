@@ -386,6 +386,133 @@ try:
                 "delivery fees or other operating expenses."
             )
 
+    # SALES PERIOD COMPARISON
+
+    st.divider()
+    st.header("Sales Period Comparison")
+    st.caption(
+        "Compare business performance across two selected periods."
+    )
+
+    comparison_df = df.copy()
+
+    comparison_df["order_date"] = pd.to_datetime(
+        comparison_df["order_date"]
+    )
+
+    available_dates = sorted(
+        comparison_df["order_date"].dt.date.unique()
+    )
+
+    if len(available_dates) >= 2:
+
+        mid = len(available_dates) // 2
+
+        period1_dates = available_dates[:mid]
+        period2_dates = available_dates[mid:]
+
+        period1 = comparison_df[
+            comparison_df["order_date"].dt.date.isin(period1_dates)
+        ]
+
+        period2 = comparison_df[
+            comparison_df["order_date"].dt.date.isin(period2_dates)
+        ]
+
+        def calculate_period_metrics(data):
+            total_revenue = data["revenue"].sum()
+            total_orders = data["order_id"].nunique()
+
+            avg_order_value = (
+                total_revenue / total_orders
+                if total_orders else 0
+            )
+
+            return total_revenue, total_orders, avg_order_value
+
+        revenue1, orders1, average1 = calculate_period_metrics(period1)
+        revenue2, orders2, average2 = calculate_period_metrics(period2)
+
+        def percentage_change(old, new):
+            if old == 0:
+                return None
+
+            return ((new - old) / old) * 100
+
+        revenue_change = percentage_change(revenue1, revenue2)
+        orders_change = percentage_change(orders1, orders2)
+        average_change = percentage_change(average1, average2)
+
+        st.write(
+            f"Comparing {period1_dates[0]} to {period1_dates[-1]} "
+            f"against {period2_dates[0]} to {period2_dates[-1]}."
+        )
+
+        c1, c2, c3 = st.columns(3)
+
+        def display_change(value):
+            if value is None:
+                return "No previous baseline"
+
+            return f"{value:+.1f}%"
+
+        c1.metric(
+            "Revenue change",
+            display_change(revenue_change),
+            delta=display_change(revenue_change)
+        )
+
+        c2.metric(
+            "Order change",
+            display_change(orders_change),
+            delta=display_change(orders_change)
+        )
+
+        c3.metric(
+            "Average order value change",
+            display_change(average_change),
+            delta=display_change(average_change)
+        )
+
+        # MENU ITEM COMPARISON
+
+        st.subheader("Menu item performance comparison")
+
+        menu1 = period1.groupby("item")["revenue"].sum()
+        menu2 = period2.groupby("item")["revenue"].sum()
+
+        menu_comparison = pd.concat(
+            [menu1, menu2],
+            axis=1,
+            keys=["Previous Revenue", "Recent Revenue"]
+        ).fillna(0)
+
+        menu_comparison["Revenue Change"] = (
+            menu_comparison["Recent Revenue"]
+            - menu_comparison["Previous Revenue"]
+        )
+
+        menu_comparison["Change %"] = (
+            menu_comparison["Revenue Change"]
+            / menu_comparison["Previous Revenue"].replace(0, float("nan"))
+        ) * 100
+
+        menu_comparison = menu_comparison.sort_values(
+            "Revenue Change",
+            ascending=False
+        )
+
+        st.dataframe(
+            menu_comparison,
+            use_container_width=True
+        )
+
+    else:
+        st.info(
+            "Upload sales data covering at least two different dates "
+            "to compare business periods."
+        )
+
    
     # VENTUREMIND DECISION ENGINE
 
