@@ -263,13 +263,20 @@ try:
                     )
 
                 except Exception as e:
-                    answer = (
-                        "I couldn't connect to the AI service. "
-                        "Please check your API key, model access "
-                        "and API usage limits. "
-                        f"Technical detail: {str(e)[:250]}"
-                    )
+                   
+    error_message = str(e)
 
+    if "503" in error_message or "UNAVAILABLE" in error_message:
+        answer = (
+            "VENTUREMIND AI is temporarily experiencing high demand. "
+            "Your dashboard and business analytics are still available. "
+            "Please try asking again in a minute."
+        )
+    else:
+        answer = (
+            "VENTUREMIND couldn't complete your request. "
+            "Please try again shortly."
+        )
                 st.markdown(answer)
 
         st.session_state.ai_messages.append({
