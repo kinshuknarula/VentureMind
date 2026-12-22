@@ -342,7 +342,37 @@ try:
                 profit_products,
                 use_container_width=True
             )
+                        st.subheader("Gross Profit by Menu Item")
 
+            profit_chart = px.bar(
+                profit_products.sort_values(
+                    "Gross_Profit",
+                    ascending=True
+                ),
+                x="Gross_Profit",
+                y="item",
+                orientation="h",
+                title="Which menu items generate the most profit?",
+                labels={
+                    "Gross_Profit": "Gross Profit (₹)",
+                    "item": "Menu Item"
+                },
+                text_auto=".2s"
+            )
+
+            profit_chart.update_layout(
+                template="plotly_dark" if st.get_option(
+                    "theme.base"
+                ) == "dark" else "plotly_white",
+                showlegend=False,
+                yaxis_title="",
+                xaxis_title="Gross Profit (₹)"
+            )
+
+            st.plotly_chart(
+                profit_chart,
+                use_container_width=True
+            )
             most_profitable = profit_products.iloc[0]
 
             st.success(
