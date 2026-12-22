@@ -81,64 +81,7 @@ if uploaded_file is None:
 
 
         
-        # FAIR COMPARISON USING DAILY AVERAGES
-
-        days1 = len(period1_dates)
-        days2 = len(period2_dates)
-
-        avg_daily_revenue1 = revenue1 / days1 if days1 else 0
-        avg_daily_revenue2 = revenue2 / days2 if days2 else 0
-
-        avg_daily_orders1 = orders1 / days1 if days1 else 0
-        avg_daily_orders2 = orders2 / days2 if days2 else 0
-
-        def calculate_change(old, new):
-            if old == 0:
-                return None
-            return ((new - old) / old) * 100
-
-        daily_revenue_change = calculate_change(
-            avg_daily_revenue1, avg_daily_revenue2
-        )
-
-        daily_orders_change = calculate_change(
-            avg_daily_orders1, avg_daily_orders2
-        )
-
-        c1, c2, c3 = st.columns(3)
-
-        c1.metric(
-            "Average Daily Revenue",
-            f"₹{avg_daily_revenue2:,.2f}",
-            delta=(
-                f"{daily_revenue_change:+.1f}%"
-                if daily_revenue_change is not None else None
-            )
-        )
-
-        c2.metric(
-            "Average Daily Orders",
-            f"{avg_daily_orders2:.1f}",
-            delta=(
-                f"{daily_orders_change:+.1f}%"
-                if daily_orders_change is not None else None
-            )
-        )
-
-        c3.metric(
-            "Average Order Value",
-            f"₹{average2:,.2f}",
-            delta=(
-                f"{average_change:+.1f}%"
-                if average_change is not None else None
-            )
-        )
-
-        st.caption(
-            f"Comparison uses {days1} earlier days and "
-            f"{days2} recent days."
-        )
-
+        
 
 
 try:
@@ -441,6 +384,7 @@ try:
                 "delivery fees or other operating expenses."
             )
 
+  
     # SALES PERIOD COMPARISON
 
     st.divider()
@@ -491,7 +435,6 @@ try:
         def percentage_change(old, new):
             if old == 0:
                 return None
-
             return ((new - old) / old) * 100
 
         revenue_change = percentage_change(revenue1, revenue2)
@@ -503,30 +446,58 @@ try:
             f"against {period2_dates[0]} to {period2_dates[-1]}."
         )
 
-        c1, c2, c3 = st.columns(3)
+        # FAIR COMPARISON USING DAILY AVERAGES
+
+        days1 = len(period1_dates)
+        days2 = len(period2_dates)
+
+        avg_daily_revenue1 = revenue1 / days1
+        avg_daily_revenue2 = revenue2 / days2
+
+        avg_daily_orders1 = orders1 / days1
+        avg_daily_orders2 = orders2 / days2
+
+        daily_revenue_change = percentage_change(
+            avg_daily_revenue1, avg_daily_revenue2
+        )
+
+        daily_orders_change = percentage_change(
+            avg_daily_orders1, avg_daily_orders2
+        )
 
         def display_change(value):
             if value is None:
-                return "No previous baseline"
-
+                return None
             return f"{value:+.1f}%"
 
+        c1, c2, c3 = st.columns(3)
+
         c1.metric(
-            "Revenue change",
-            display_change(revenue_change),
-            delta=display_change(revenue_change)
+            "Average Daily Revenue",
+            f"₹{avg_daily_revenue2:,.2f}",
+            delta=display_change(daily_revenue_change)
         )
 
         c2.metric(
-            "Order change",
-            display_change(orders_change),
-            delta=display_change(orders_change)
+            "Average Daily Orders",
+            f"{avg_daily_orders2:.1f}",
+            delta=display_change(daily_orders_change)
         )
 
         c3.metric(
-            "Average order value change",
-            display_change(average_change),
+            "Average Order Value",
+            f"₹{average2:,.2f}",
             delta=display_change(average_change)
+        )
+
+        st.caption(
+            f"Daily averages compare {days1} earlier days "
+            f"with {days2} recent days."
+        )
+
+        st.caption(
+            f"Total revenue: ₹{revenue1:,.2f} → ₹{revenue2:,.2f} "
+            f"({display_change(revenue_change) or 'No baseline'})"
         )
 
         # MENU ITEM COMPARISON
@@ -567,42 +538,34 @@ try:
         st.divider()
         st.subheader("Automatic Comparison Insights")
 
-        # REVENUE INSIGHT
-        if revenue_change is not None:
+        if daily_revenue_change is not None:
 
-            if revenue_change > 0:
+            if daily_revenue_change > 0:
                 st.success(
-                    f"Revenue increased by {revenue_change:.1f}% "
-                    "in the recent period."
+                    f"Average daily revenue increased by "
+                    f"{daily_revenue_change:.1f}%."
                 )
-
-            elif revenue_change < 0:
+            elif daily_revenue_change < 0:
                 st.warning(
-                    f"Revenue decreased by {abs(revenue_change):.1f}% "
-                    "in the recent period."
+                    f"Average daily revenue decreased by "
+                    f"{abs(daily_revenue_change):.1f}%."
                 )
-
             else:
-                st.info("Revenue remained unchanged.")
+                st.info("Average daily revenue remained unchanged.")
 
-        # ORDER VOLUME INSIGHT
-        if orders_change is not None:
+        if daily_orders_change is not None:
 
-            if orders_change > 0:
+            if daily_orders_change > 0:
                 st.write(
-                    f"**Order volume increased by "
-                    f"{orders_change:.1f}%.** More orders were "
-                    "recorded in the recent period."
+                    f"**Average daily orders increased by "
+                    f"{daily_orders_change:.1f}%.**"
+                )
+            elif daily_orders_change < 0:
+                st.write(
+                    f"**Average daily orders decreased by "
+                    f"{abs(daily_orders_change):.1f}%.**"
                 )
 
-            elif orders_change < 0:
-                st.write(
-                    f"**Order volume decreased by "
-                    f"{abs(orders_change):.1f}%.** Fewer orders were "
-                    "recorded in the recent period."
-                )
-
-        # AVERAGE ORDER VALUE INSIGHT
         if average_change is not None:
 
             if average_change > 0:
@@ -610,55 +573,44 @@ try:
                     f"**Average order value increased by "
                     f"{average_change:.1f}%.**"
                 )
-
             elif average_change < 0:
                 st.write(
                     f"**Average order value decreased by "
                     f"{abs(average_change):.1f}%.**"
                 )
 
-        # COMBINED BUSINESS INTERPRETATION
         if (
-            revenue_change is not None
-            and orders_change is not None
+            daily_revenue_change is not None
+            and daily_orders_change is not None
             and average_change is not None
         ):
 
-            if revenue_change > 0 and orders_change > 0 and average_change < 0:
+            if (
+                daily_revenue_change > 0
+                and daily_orders_change > 0
+                and average_change < 0
+            ):
                 st.info(
-                    "Revenue increased alongside order volume, "
-                    "while average order value decreased. "
-                    "The increase in order volume coincided with "
-                    "higher revenue, despite lower average spending "
-                    "per order."
+                    "Average daily revenue and order volume increased, "
+                    "while average spending per order decreased."
                 )
 
-            elif revenue_change < 0 and orders_change < 0:
+            elif daily_revenue_change < 0 and daily_orders_change < 0:
                 st.warning(
-                    "Revenue and order volume both declined. "
-                    "Investigate changes in customer demand "
-                    "and sales activity."
+                    "Average daily revenue and order volume both declined. "
+                    "Review sales activity and customer demand."
                 )
 
-            elif revenue_change > 0 and average_change > 0:
-                st.success(
-                    "Revenue and average order value both increased. "
-                    "Investigate which menu items or sales patterns "
-                    "contributed to the improvement."
-                )
-
-        # MENU ITEM INSIGHT
         if not menu_comparison.empty:
 
             best_item = menu_comparison.iloc[0]
+            worst_item = menu_comparison.iloc[-1]
 
             st.write(
                 f"**Largest positive menu revenue change:** "
                 f"{best_item.name} "
                 f"(₹{best_item['Revenue Change']:,.2f})."
             )
-
-            worst_item = menu_comparison.iloc[-1]
 
             st.write(
                 f"**Largest negative menu revenue change:** "
@@ -667,8 +619,8 @@ try:
             )
 
         st.caption(
-            "These insights describe changes between the selected "
-            "periods. They do not establish what caused those changes."
+            "These insights describe observed changes. They do not "
+            "establish what caused those changes."
         )
 
     else:
@@ -677,7 +629,6 @@ try:
             "to compare business periods."
         )
 
-   
     # VENTUREMIND DECISION ENGINE
 
     st.divider()
