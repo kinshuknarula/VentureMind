@@ -507,6 +507,115 @@ try:
             use_container_width=True
         )
 
+        # AUTOMATIC COMPARISON INSIGHTS
+
+        st.divider()
+        st.subheader("Automatic Comparison Insights")
+
+        # REVENUE INSIGHT
+        if revenue_change is not None:
+
+            if revenue_change > 0:
+                st.success(
+                    f"Revenue increased by {revenue_change:.1f}% "
+                    "in the recent period."
+                )
+
+            elif revenue_change < 0:
+                st.warning(
+                    f"Revenue decreased by {abs(revenue_change):.1f}% "
+                    "in the recent period."
+                )
+
+            else:
+                st.info("Revenue remained unchanged.")
+
+        # ORDER VOLUME INSIGHT
+        if orders_change is not None:
+
+            if orders_change > 0:
+                st.write(
+                    f"**Order volume increased by "
+                    f"{orders_change:.1f}%.** More orders were "
+                    "recorded in the recent period."
+                )
+
+            elif orders_change < 0:
+                st.write(
+                    f"**Order volume decreased by "
+                    f"{abs(orders_change):.1f}%.** Fewer orders were "
+                    "recorded in the recent period."
+                )
+
+        # AVERAGE ORDER VALUE INSIGHT
+        if average_change is not None:
+
+            if average_change > 0:
+                st.write(
+                    f"**Average order value increased by "
+                    f"{average_change:.1f}%.**"
+                )
+
+            elif average_change < 0:
+                st.write(
+                    f"**Average order value decreased by "
+                    f"{abs(average_change):.1f}%.**"
+                )
+
+        # COMBINED BUSINESS INTERPRETATION
+        if (
+            revenue_change is not None
+            and orders_change is not None
+            and average_change is not None
+        ):
+
+            if revenue_change > 0 and orders_change > 0 and average_change < 0:
+                st.info(
+                    "Revenue increased alongside order volume, "
+                    "while average order value decreased. "
+                    "The increase in order volume coincided with "
+                    "higher revenue, despite lower average spending "
+                    "per order."
+                )
+
+            elif revenue_change < 0 and orders_change < 0:
+                st.warning(
+                    "Revenue and order volume both declined. "
+                    "Investigate changes in customer demand "
+                    "and sales activity."
+                )
+
+            elif revenue_change > 0 and average_change > 0:
+                st.success(
+                    "Revenue and average order value both increased. "
+                    "Investigate which menu items or sales patterns "
+                    "contributed to the improvement."
+                )
+
+        # MENU ITEM INSIGHT
+        if not menu_comparison.empty:
+
+            best_item = menu_comparison.iloc[0]
+
+            st.write(
+                f"**Largest positive menu revenue change:** "
+                f"{best_item.name} "
+                f"(₹{best_item['Revenue Change']:,.2f})."
+            )
+
+            worst_item = menu_comparison.iloc[-1]
+
+            st.write(
+                f"**Largest negative menu revenue change:** "
+                f"{worst_item.name} "
+                f"(₹{worst_item['Revenue Change']:,.2f})."
+            )
+
+        st.caption(
+            "These insights describe changes between the selected "
+            "periods. They do not establish what caused those changes."
+        )
+
     else:
         st.info(
             "Upload sales data covering at least two different dates "
