@@ -386,71 +386,172 @@ try:
                 "delivery fees or other operating expenses."
             )
 
-    # BUSINESS INTELLIGENCE ENGINE
+   
+    # VENTUREMIND DECISION ENGINE
+
     st.divider()
-    st.header("VENTUREMIND Intelligence")
-    st.caption("Data-backed insights for smarter business decisions.")
-
-    st.subheader("Your business insights")
-
-    top_item = products.iloc[0]
-    top_share = (top_item["Revenue"] / revenue) * 100
-
-    best_day = daily.loc[daily["Revenue"].idxmax()]
-    average_daily_revenue = daily["Revenue"].mean()
-
-    top_three_share = (
-        products.head(3)["Revenue"].sum() / revenue
-    ) * 100
-
-    st.markdown(
-        f"**1. Revenue leader:** {top_item['item']} "
-        f"generated ₹{top_item['Revenue']:,.2f}, "
-        f"representing {top_share:.1f}% of total revenue."
+    st.header("VENTUREMIND Decision Engine")
+    st.caption(
+        "Prioritised business findings, supporting evidence "
+        "and recommended next actions."
     )
 
-    st.markdown(
-        f"**2. Strongest sales day:** {best_day['Date']} "
-        f"recorded ₹{best_day['Revenue']:,.2f} in revenue."
+    findings = []
+
+    if revenue > 0:
+
+        # FINDING 1: REVENUE LEADER
+        top_item = products.iloc[0]
+        top_share = top_item["Revenue"] / revenue * 100
+
+        findings.append({
+            "priority": 2,
+            "level": "OPPORTUNITY",
+            "title": "Your revenue leader",
+            "evidence": (
+                f"{top_item['item']} generated "
+                f"₹{top_item['Revenue']:,.2f}, "
+                f"representing {top_share:.1f}% of revenue."
+            ),
+            "action": (
+                "Review whether this item could be featured "
+                "more prominently on your menu."
+            ),
+            "limitation": (
+                "High revenue does not automatically mean "
+                "high profitability."
+            )
+        })
+
+        # FINDING 2: REVENUE CONCENTRATION
+        top_three_share = (
+            products.head(3)["Revenue"].sum() / revenue
+        ) * 100
+
+        if top_three_share > 60:
+            findings.append({
+                "priority": 1,
+                "level": "NEEDS ATTENTION",
+                "title": "Revenue concentration",
+                "evidence": (
+                    f"Your top three menu items account for "
+                    f"{top_three_share:.1f}% of total revenue."
+                ),
+                "action": (
+                    "Review the performance of other menu items "
+                    "and investigate opportunities to diversify sales."
+                ),
+                "limitation": (
+                    "This does not prove that your other items "
+                    "are underperforming."
+                )
+            })
+
+        else:
+            findings.append({
+                "priority": 3,
+                "level": "OBSERVATION",
+                "title": "Revenue distribution",
+                "evidence": (
+                    f"Your top three menu items account for "
+                    f"{top_three_share:.1f}% of total revenue."
+                ),
+                "action": (
+                    "Continue monitoring individual menu item "
+                    "performance."
+                ),
+                "limitation": (
+                    "Revenue distribution alone does not establish "
+                    "whether the menu is profitable."
+                )
+            })
+
+        # FINDING 3: STRONGEST SALES DAY
+        best_day = daily.loc[daily["Revenue"].idxmax()]
+        average_daily_revenue = daily["Revenue"].mean()
+
+        findings.append({
+            "priority": 2,
+            "level": "OPPORTUNITY",
+            "title": "Your strongest sales day",
+            "evidence": (
+                f"{best_day['Date']} recorded "
+                f"₹{best_day['Revenue']:,.2f} in revenue. "
+                f"Your average recorded daily revenue was "
+                f"₹{average_daily_revenue:,.2f}."
+            ),
+            "action": (
+                "Investigate what happened on this day, "
+                "including promotions, events or customer demand."
+            ),
+            "limitation": (
+                "The sales data does not identify what caused "
+                "the higher revenue."
+            )
+        })
+
+        # FINDING 4: PROFITABILITY
+        if profit_products is not None and not profit_products.empty:
+
+            best_profit_item = profit_products.iloc[0]
+
+            findings.append({
+                "priority": 1,
+                "level": "PROFITABILITY INSIGHT",
+                "title": "Highest gross profit item",
+                "evidence": (
+                    f"{best_profit_item['item']} generated "
+                    f"₹{best_profit_item['Gross_Profit']:,.2f} "
+                    f"in gross profit."
+                ),
+                "action": (
+                    "Review this item's ingredient costs, "
+                    "sales volume and menu positioning."
+                ),
+                "limitation": (
+                    "Gross profit deducts supplied ingredient costs "
+                    "only, not all operating expenses."
+                )
+            })
+
+    # DISPLAY PRIORITISED FINDINGS
+
+    findings = sorted(
+        findings,
+        key=lambda x: x["priority"]
     )
 
-    st.markdown(
-        f"**3. Menu concentration:** Your top three menu items "
-        f"generated {top_three_share:.1f}% of total revenue."
-    )
+    st.subheader("Your priority findings")
 
-    st.markdown(
-        f"**4. Daily benchmark:** Average recorded daily revenue "
-        f"was ₹{average_daily_revenue:,.2f}."
-    )
-
-    st.subheader("Recommended actions")
-
-    st.write(
-        f"• Review whether {top_item['item']} can be promoted "
-        "more prominently on your menu."
-    )
-
-    st.write(
-        "• Investigate what contributed to your strongest "
-        "sales day and whether the pattern repeats."
-    )
-
-    if top_three_share > 60:
-        st.write(
-            "• Your revenue is concentrated among a few items. "
-            "Consider evaluating the performance of other menu items."
+    if revenue <= 0:
+        st.warning(
+            "Revenue is zero. The Decision Engine cannot "
+            "generate meaningful revenue-based findings."
         )
-    else:
-        st.write(
-            "• Revenue is relatively distributed across your "
-            "menu. Continue monitoring individual item performance."
+
+    for number, finding in enumerate(findings, start=1):
+
+        st.markdown(f"### {number}. {finding['title']}")
+        st.caption(finding["level"])
+
+        st.markdown("**Supporting evidence**")
+        st.write(finding["evidence"])
+
+        st.markdown("**Recommended next action**")
+        st.write(finding["action"])
+
+        st.caption(
+            "Data limitation: " + finding["limitation"]
         )
+
+        st.divider()
 
     st.info(
-        "These are data-based observations, not proof of causation. "
-        "Profitability cannot be determined without cost data."
+        "VENTUREMIND separates measured business facts from "
+        "suggested actions. Recommendations are not guarantees "
+        "of increased revenue or profit."
     )
+
 
     # AI BUSINESS ANALYST
     st.divider()
