@@ -833,6 +833,249 @@ try:
             "to compare business periods."
         )
 
+    # VENTUREMIND SALES TREND INTELLIGENCE
+
+    st.divider()
+    st.header("Sales Trend Intelligence")
+
+    st.caption(
+        "Understand daily sales patterns, identify strong days "
+        "and monitor unusual revenue fluctuations."
+    )
+
+    # DAILY REVENUE ANALYSIS
+
+    daily_sales = (
+        df.groupby(df["order_date"].dt.date)["revenue"]
+        .sum()
+        .reset_index()
+    )
+
+    daily_sales.columns = ["Date", "Revenue"]
+    daily_sales = daily_sales.sort_values("Date")
+
+    if len(daily_sales) >= 2:
+
+        # BEST AND WORST SALES DAYS
+
+        best_day = daily_sales.loc[
+            daily_sales["Revenue"].idxmax()
+        ]
+
+        worst_day = daily_sales.loc[
+            daily_sales["Revenue"].idxmin()
+        ]
+
+        col1, col2 = st.columns(2)
+
+        col1.metric(
+            "Best Sales Day",
+            str(best_day["Date"]),
+            f'₹{best_day["Revenue"]:,.2f}'
+        )
+
+        col2.metric(
+            "Lowest Sales Day",
+            str(worst_day["Date"]),
+            f'₹{worst_day["Revenue"]:,.2f}'
+        )
+
+        # WEEKDAY VS WEEKEND
+
+        daily_sales["Day"] = pd.to_datetime(
+            daily_sales["Date"]
+        ).dt.day_name()
+
+        daily_sales["Day Type"] = daily_sales["Day"].apply(
+            lambda day: "Weekend"
+            if day in ["Saturday", "Sunday"]
+            else "Weekday"
+        )
+
+        day_comparison = (
+            daily_sales.groupby("Day Type")["Revenue"]
+            .mean()
+        )
+
+        st.subheader("Weekday vs Weekend Performance")
+
+        if "Weekday" in day_comparison.index:
+            weekday_avg = day_comparison["Weekday"]
+        else:
+            weekday_avg = None
+
+        if "Weekend" in day_comparison.index:
+            weekend_avg = day_comparison["Weekend"]
+        else:
+            weekend_avg = None
+
+        col1, col2 = st.columns(2)
+
+        col1.metric(
+            "Average Weekday Revenue",
+            f"₹{weekday_avg:,.2f}"
+            if weekday_avg is not None else "No data"
+        )
+
+        col2.metric(
+            "Average Weekend Revenue",
+            f"₹{weekend_avg:,.2f}"
+            if weekend_avg is not None else "No data"
+        )
+
+        if weekday_avg is not None and weekend_avg is not None:
+
+            if weekend_avg > weekday_avg:
+                st.info(
+                    "Recorded weekend sales days have higher "
+                    "average revenue than recorded weekdays."
+                )
+
+            elif weekday_avg > weekend_avg:
+                st.info(
+                    "Recorded weekdays have higher average revenue "
+                    "than recorded weekend days."
+                )
+
+            else:
+                st.info(
+                    "Average weekday and weekend revenue are equal."
+                )
+
+        # REVENUE TREND CHART
+
+        st.subheader("Daily Revenue Trend")
+
+        trend_chart = px.line(
+            daily_sales,
+            x="Date",
+            y="Revenue",
+            markers=True,
+            title="Daily Revenue Over Time"
+        )
+
+        trend_chart.update_layout(template="plotly_white")
+
+        st.plotly_chart(
+            trend_chart,
+            use_container_width=True
+        )
+
+        # REVENUE TREND DIRECTION
+
+        st.subheader("Revenue Trend Analysis")
+
+        mid_point = len(daily_sales) // 2
+
+        earlier_avg = daily_sales.iloc[
+            :mid_point
+        ]["Revenue"].mean()
+
+        recent_avg = daily_sales.iloc[
+            mid_point:
+        ]["Revenue"].mean()
+
+        if earlier_avg > 0:
+
+            trend_change = (
+                (recent_avg - earlier_avg) / earlier_avg
+            ) * 100
+
+            if trend_change > 0:
+                st.success(
+                    f"Average daily revenue increased by "
+                    f"{trend_change:.1f}% between the earlier "
+                    "and recent portions of the dataset."
+                )
+
+            elif trend_change < 0:
+                st.warning(
+                    f"Average daily revenue decreased by "
+                    f"{abs(trend_change):.1f}% between the earlier "
+                    "and recent portions of the dataset."
+                )
+
+            else:
+                st.info(
+                    "Average daily revenue remained unchanged "
+                    "between the two portions."
+                )
+
+        else:
+            st.info(
+                "A percentage trend comparison is unavailable "
+                "because earlier average revenue is zero."
+            )
+
+        # UNUSUAL REVENUE FLUCTUATIONS
+
+        st.subheader("Unusual Revenue Fluctuations")
+
+        average_revenue = daily_sales["Revenue"].mean()
+        revenue_std = daily_sales["Revenue"].std()
+
+        if len(daily_sales) >= 5 and pd.notna(revenue_std) and revenue_std > 0:
+
+            upper_limit = average_revenue + (2 * revenue_std)
+            lower_limit = max(
+                0,
+                average_revenue - (2 * revenue_std)
+            )
+
+            unusual_days = daily_sales[
+                (daily_sales["Revenue"] > upper_limit) |
+                (daily_sales["Revenue"] < lower_limit)
+            ]
+
+            if not unusual_days.empty:
+
+                for _, day in unusual_days.iterrows():
+
+                    if day["Revenue"] > upper_limit:
+                        st.warning(
+                            f"Unusually high revenue on {day['Date']}: "
+                            f"₹{day['Revenue']:,.2f}"
+                        )
+
+                    else:
+                        st.warning(
+                            f"Unusually low revenue on {day['Date']}: "
+                            f"₹{day['Revenue']:,.2f}"
+                        )
+
+            else:
+                st.success(
+                    "No unusually high or low revenue days "
+                    "were detected."
+                )
+
+        else:
+            st.info(
+                "At least five recorded sales days with measurable "
+                "variation are needed to detect unusual fluctuations."
+            )
+
+        # DAILY SALES TABLE
+
+        st.subheader("Daily Sales Breakdown")
+
+        st.dataframe(
+            daily_sales,
+            use_container_width=True
+        )
+
+        st.caption(
+            "Weekday and weekend averages use dates with recorded sales. "
+            "Unusual fluctuations are statistical indicators, not proof "
+            "of errors or business problems."
+        )
+
+    else:
+        st.info(
+            "At least two different sales dates are needed "
+            "for Sales Trend Intelligence."
+        )
+
     # VENTUREMIND DECISION ENGINE
 
     st.divider()
