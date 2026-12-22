@@ -118,18 +118,22 @@ try:
         costs = pd.read_csv(cost_file)
 
         required_cost_columns = ["item", "unit_cost"]
-
+        
         missing_cost_columns = [
             col for col in required_cost_columns
             if col not in costs.columns
         ]
-    if missing_cost_columns:
-        st.error(
-            "Cost file is missing columns: "
-            + ", ".join(missing_cost_columns)
-        )
-        st.stop()
+        
+        if missing_cost_columns:
+            st.error(
+                "Cost file is missing columns: "
+                + ", ".join(missing_cost_columns)
+            )
+            st.stop()
 
+
+
+    
     costs["unit_cost"] = pd.to_numeric(
         costs["unit_cost"],
         errors="coerce"
