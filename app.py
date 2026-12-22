@@ -65,6 +65,27 @@ cost_file = st.sidebar.file_uploader(
 )
 st.sidebar.info("Upload a sales file to begin your analysis.")
 
+# SESSION STATE INITIALISATION
+if "sales_file_name" not in st.session_state:
+    st.session_state.sales_file_name = None
+
+if "cost_file_name" not in st.session_state:
+    st.session_state.cost_file_name = None
+
+
+# DETECT FILE CHANGES
+current_sales_file = uploaded_file.name if uploaded_file else None
+current_cost_file = cost_file.name if cost_file else None
+
+if st.session_state.sales_file_name != current_sales_file:
+    st.session_state.sales_file_name = current_sales_file
+    st.session_state.ai_messages = []
+
+if st.session_state.cost_file_name != current_cost_file:
+    st.session_state.cost_file_name = current_cost_file
+    st.session_state.ai_messages = []
+
+
 if uploaded_file is None:
     st.subheader("Welcome to your business intelligence dashboard")
     st.write(
@@ -1251,18 +1272,9 @@ try:
         "Ask questions about your sales, menu performance "
         "and business trends."
     )
- # RESET CHAT WHEN COST FILE AVAILABILITY CHANGES
-    current_cost_status = cost_file is not None
-
-    if "previous_cost_status" not in st.session_state:
-        st.session_state.previous_cost_status = current_cost_status
-
-    elif st.session_state.previous_cost_status != current_cost_status:
-        st.session_state.ai_messages = []
-        st.session_state.previous_cost_status = current_cost_status
-    if "ai_messages" not in st.session_state:
-        st.session_state.ai_messages = []
-
+ if "ai_messages" not in st.session_state:
+    st.session_state.ai_messages = []
+     
     # DISPLAY CHAT HISTORY
     for message in st.session_state.ai_messages:
         with st.chat_message(message["role"]):
