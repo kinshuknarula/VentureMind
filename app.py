@@ -109,6 +109,72 @@ try:
 
     st.subheader("Menu performance")
     st.dataframe(products, use_container_width=True)
+    
+    # BUSINESS INTELLIGENCE ENGINE
+    st.divider()
+    st.header("VENTUREMIND Intelligence")
+    st.caption("Data-backed insights for smarter business decisions.")
+
+    st.subheader("Your business insights")
+
+    top_item = products.iloc[0]
+    top_share = (top_item["Revenue"] / revenue) * 100
+
+    best_day = daily.loc[daily["Revenue"].idxmax()]
+    average_daily_revenue = daily["Revenue"].mean()
+
+    top_three_share = (
+        products.head(3)["Revenue"].sum() / revenue
+    ) * 100
+
+    st.markdown(
+        f"**1. Revenue leader:** {top_item['item']} "
+        f"generated ₹{top_item['Revenue']:,.2f}, "
+        f"representing {top_share:.1f}% of total revenue."
+    )
+
+    st.markdown(
+        f"**2. Strongest sales day:** {best_day['Date']} "
+        f"recorded ₹{best_day['Revenue']:,.2f} in revenue."
+    )
+
+    st.markdown(
+        f"**3. Menu concentration:** Your top three menu items "
+        f"generated {top_three_share:.1f}% of total revenue."
+    )
+
+    st.markdown(
+        f"**4. Daily benchmark:** Average recorded daily revenue "
+        f"was ₹{average_daily_revenue:,.2f}."
+    )
+
+    st.subheader("Recommended actions")
+
+    st.write(
+        f"• Review whether {top_item['item']} can be promoted "
+        "more prominently on your menu."
+    )
+
+    st.write(
+        "• Investigate what contributed to your strongest "
+        "sales day and whether the pattern repeats."
+    )
+
+    if top_three_share > 60:
+        st.write(
+            "• Your revenue is concentrated among a few items. "
+            "Consider evaluating the performance of other menu items."
+        )
+    else:
+        st.write(
+            "• Revenue is relatively distributed across your "
+            "menu. Continue monitoring individual item performance."
+        )
+
+    st.info(
+        "These are data-based observations, not proof of "
+        "causation. Profitability cannot be determined without cost data."
+    )
 
     st.success("Analysis complete. Your data has been processed.")
 
