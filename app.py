@@ -501,8 +501,6 @@ try:
 
     st.success("Analysis complete. Your data has been processed.")
 
-except Exception:
-    st.error(
-        "VENTUREMIND couldn't analyse this file. "
-        "Please check your file format and data, then try again."
-    )
+except Exception as e:
+    st.error("VENTUREMIND encountered an error:")
+    st.exception(e)
