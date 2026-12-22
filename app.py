@@ -110,20 +110,19 @@ try:
     ]
 
     df["revenue"] = df["quantity"] * df["unit_price"]
-# PROFITABILITY ANALYSIS
+    # PROFITABILITY ANALYSIS
 
-costs = None
+    costs = None
 
-if cost_file is not None:
-    costs = pd.read_csv(cost_file)
+    if cost_file is not None:
+        costs = pd.read_csv(cost_file)
 
-    required_cost_columns = ["item", "unit_cost"]
+        required_cost_columns = ["item", "unit_cost"]
 
-    missing_cost_columns = [
-        col for col in required_cost_columns
-        if col not in costs.columns
-    ]
-
+        missing_cost_columns = [
+            col for col in required_cost_columns
+            if col not in costs.columns
+        ]
     if missing_cost_columns:
         st.error(
             "Cost file is missing columns: "
