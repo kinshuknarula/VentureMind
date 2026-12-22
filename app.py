@@ -36,7 +36,11 @@ uploaded_file = st.sidebar.file_uploader(
     "Upload restaurant sales data",
     type=["csv", "xlsx"]
 )
-
+cost_file = st.sidebar.file_uploader(
+    "Upload restaurant cost data",
+    type=["csv"],
+    key="cost_file"
+)
 st.sidebar.info("Upload a sales file to begin your analysis.")
 
 if uploaded_file is None:
