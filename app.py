@@ -537,6 +537,18 @@ try:
                     for m in recent_history
                 )
 
+                # PREVENT OLD PROFITABILITY DATA FROM BEING REUSED
+                if profit_products is None:
+                    business_context += """
+
+                    IMPORTANT:
+                    No cost file is currently uploaded.
+                    Do not provide or repeat any profitability,
+                    ingredient cost, gross profit or profit margin
+                    figures from previous conversations.
+                    State that cost data is unavailable.
+                    """
+
                 # RETRY TEMPORARY GEMINI ERRORS
                 for attempt in range(3):
                     try:
@@ -559,7 +571,6 @@ try:
                         )
 
                         break
-
                     except Exception as e:
                         error_message = str(e)
 
