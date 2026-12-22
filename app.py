@@ -84,6 +84,7 @@ if uploaded_file is None:
         
 
 
+
 try:
     # LOAD DATA
     if uploaded_file.name.endswith(".csv"):
@@ -106,21 +107,51 @@ try:
         st.write("Required columns:", ", ".join(required))
         st.stop()
 
-    # CLEAN DATA
-    df["order_date"] = pd.to_datetime(
-        df["order_date"],
+    # DATA QUALITY & VALIDATION ENGINE
+
+    st.divider()
+    st.header("Data Quality Report")
+
+    original_df = df.copy()
+    total_rows = len(original_df)
+
+    # Check missing values
+    missing_values = original_df[required].isna().sum().sum()
+
+    # Check invalid dates
+    parsed_dates = pd.to_datetime(
+        original_df["order_date"],
+        errors="coerce"
+    )
+    invalid_dates = parsed_dates.isna().sum()
+
+    # Check invalid quantities and prices
+    numeric_quantity = pd.to_numeric(
+        original_df["quantity"],
+        errors="coerce"
+    )
+    numeric_price = pd.to_numeric(
+        original_df["unit_price"],
         errors="coerce"
     )
 
-    df["quantity"] = pd.to_numeric(
-        df["quantity"],
-        errors="coerce"
-    )
+    invalid_quantities = (
+        numeric_quantity.isna() |
+        (numeric_quantity <= 0)
+    ).sum()
 
-    df["unit_price"] = pd.to_numeric(
-        df["unit_price"],
-        errors="coerce"
-    )
+    invalid_prices = (
+        numeric_price.isna() |
+        (numeric_price < 0)
+    ).sum()
+
+    # Check duplicate order records
+    duplicate_records = original_df.duplicated().sum()
+
+    # Clean data
+    df["order_date"] = parsed_dates
+    df["quantity"] = numeric_quantity
+    df["unit_price"] = numeric_price
 
     df = df.dropna(subset=required)
 
@@ -129,7 +160,48 @@ try:
         (df["unit_price"] >= 0)
     ]
 
+    df = df.drop_duplicates()
+
+    # Calculate revenue
     df["revenue"] = df["quantity"] * df["unit_price"]
+
+    removed_rows = total_rows - len(df)
+
+    # Display report
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric("Total Uploaded Rows", total_rows)
+    col2.metric("Valid Rows", len(df))
+    col3.metric("Removed Rows", removed_rows)
+
+    st.subheader("Validation Findings")
+
+    findings = [
+        ("Missing values", missing_values),
+        ("Invalid dates", invalid_dates),
+        ("Invalid quantities", invalid_quantities),
+        ("Invalid prices", invalid_prices),
+        ("Duplicate records", duplicate_records)
+    ]
+
+    for issue, count in findings:
+        if count == 0:
+            st.success(f"{issue}: None found")
+        else:
+            st.warning(f"{issue}: {count} found")
+
+    if removed_rows == 0:
+        st.success("Your uploaded data passed all row-level cleaning checks!")
+    else:
+        st.info(
+            f"{removed_rows} rows were removed during cleaning. "
+            "Analysis will use the remaining valid records."
+        )
+
+    if df.empty:
+        st.error("No valid sales records remain after cleaning.")
+        st.stop()
+
     # PROFITABILITY ANALYSIS
 
     costs = None
