@@ -80,9 +80,9 @@ if uploaded_file is None:
     st.subheader("What VENTUREMIND can analyse")
 
 
-        # FAIR COMPARISON USING DAILY AVERAGES
+    # FAIR COMPARISON USING DAILY AVERAGES
 
-        days1 = len(period1_dates)
+    days1 = len(period1_dates)
         days2 = len(period2_dates)
 
         avg_daily_revenue1 = revenue1 / days1
@@ -142,7 +142,7 @@ if uploaded_file is None:
             f"Daily averages compare {days1} days in the earlier period "
             f"with {days2} days in the recent period."
         )
-
+    
     st.stop()
 
 try:
