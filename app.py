@@ -434,7 +434,6 @@ try:
                     Remember: these figures deduct ingredient costs only,
                     not all restaurant operating expenses.
                     """
-
                 recent_history = st.session_state.ai_messages[-9:]
 
                 conversation = "\n".join(
