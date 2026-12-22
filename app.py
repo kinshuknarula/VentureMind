@@ -254,26 +254,42 @@ try:
             p1, p2, p3, p4 = st.columns(4)
 
             p1.markdown(
-                f"<div style='background:#EAF2FF;padding:18px;border-radius:12px;'>"
-                f"<small>Matched Revenue</small><h3>₹{total_revenue:,.2f}</h3></div>",
+                f"""
+                <div style="background:#1E3A5F;color:white;padding:18px;border-radius:12px;">
+                    <small>Matched Revenue</small>
+                    <h3 style="color:white;">₹{total_revenue:,.2f}</h3>
+                </div>
+                """,
                 unsafe_allow_html=True
             )
-            
+
             p2.markdown(
-                f"<div style='background:#FFF2E5;padding:18px;border-radius:12px;'>"
-                f"<small>Ingredient Cost</small><h3>₹{total_cost:,.2f}</h3></div>",
+                f"""
+                <div style="background:#593B24;color:white;padding:18px;border-radius:12px;">
+                    <small>Ingredient Cost</small>
+                    <h3 style="color:white;">₹{total_cost:,.2f}</h3>
+                </div>
+                """,
                 unsafe_allow_html=True
             )
-            
+
             p3.markdown(
-                f"<div style='background:#E8F7EE;padding:18px;border-radius:12px;'>"
-                f"<small>Gross Profit</small><h3>₹{total_profit:,.2f}</h3></div>",
+                f"""
+                <div style="background:#174D38;color:white;padding:18px;border-radius:12px;">
+                    <small>Gross Profit</small>
+                    <h3 style="color:white;">₹{total_profit:,.2f}</h3>
+                </div>
+                """,
                 unsafe_allow_html=True
             )
-            
+
             p4.markdown(
-                f"<div style='background:#F1ECFF;padding:18px;border-radius:12px;'>"
-                f"<small>Gross Margin</small><h3>{profit_margin:.1f}%</h3></div>",
+                f"""
+                <div style="background:#403267;color:white;padding:18px;border-radius:12px;">
+                    <small>Gross Margin</small>
+                    <h3 style="color:white;">{profit_margin:.1f}%</h3>
+                </div>
+                """,
                 unsafe_allow_html=True
             )
             profit_products = (
