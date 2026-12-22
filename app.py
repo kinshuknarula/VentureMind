@@ -461,7 +461,15 @@ try:
         "Ask questions about your sales, menu performance "
         "and business trends."
     )
+ # RESET CHAT WHEN COST FILE AVAILABILITY CHANGES
+    current_cost_status = cost_file is not None
 
+    if "previous_cost_status" not in st.session_state:
+        st.session_state.previous_cost_status = current_cost_status
+
+    elif st.session_state.previous_cost_status != current_cost_status:
+        st.session_state.ai_messages = []
+        st.session_state.previous_cost_status = current_cost_status
     if "ai_messages" not in st.session_state:
         st.session_state.ai_messages = []
 
