@@ -342,7 +342,7 @@ try:
                 profit_products,
                 use_container_width=True
             )
-                        st.subheader("Gross Profit by Menu Item")
+            st.subheader("Gross Profit by Menu Item")
 
             profit_chart = px.bar(
                 profit_products.sort_values(
