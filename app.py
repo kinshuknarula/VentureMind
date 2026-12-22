@@ -427,7 +427,7 @@ try:
                 Answer the owner's question clearly.
                 Give practical, evidence-based suggestions.
                 """
-                if cost_file is not None:
+                if profit_products is not None:
                     business_context += f"""
 
                     PROFITABILITY DATA:
