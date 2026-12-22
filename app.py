@@ -1272,8 +1272,8 @@ try:
         "Ask questions about your sales, menu performance "
         "and business trends."
     )
- if "ai_messages" not in st.session_state:
-    st.session_state.ai_messages = []
+    if "ai_messages" not in st.session_state:
+        st.session_state.ai_messages = []
      
     # DISPLAY CHAT HISTORY
     for message in st.session_state.ai_messages:
