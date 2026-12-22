@@ -2,6 +2,7 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+from google import genai
 
 st.set_page_config(
     page_title="VENTUREMIND",
@@ -175,6 +176,110 @@ try:
         "These are data-based observations, not proof of "
         "causation. Profitability cannot be determined without cost data."
     )
+
+    # AI BUSINESS ANALYST
+    st.divider()
+    st.header("Ask VENTUREMIND")
+    st.caption("Your AI-powered restaurant business analyst.")
+
+    st.write(
+        "Ask questions about your sales, menu performance "
+        "and business trends."
+    )
+
+    if "ai_messages" not in st.session_state:
+        st.session_state.ai_messages = []
+
+    for message in st.session_state.ai_messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    question = st.chat_input(
+        "Ask something about your restaurant..."
+    )
+
+    if question:
+        st.session_state.ai_messages.append({
+            "role": "user",
+            "content": question
+        })
+
+        with st.chat_message("user"):
+            st.markdown(question)
+
+        with st.chat_message("assistant"):
+            with st.spinner("Analysing your business..."):
+                try:
+                    api_key = st.secrets["GEMINI_API_KEY"]
+                    client = genai.Client(api_key=api_key)
+
+                    business_context = f"""
+                    You are VENTUREMIND, an expert restaurant
+                    business analyst.
+
+                    Analyse ONLY the supplied business data.
+                    Never invent numbers or claim causation
+                    without evidence.
+                    Clearly distinguish facts from suggestions.
+                    If information is missing, say so.
+                    Do not claim to know profit because costs
+                    have not been supplied.
+
+                    BUSINESS METRICS:
+                    Total revenue: ₹{revenue:,.2f}
+                    Total orders: {orders}
+                    Items sold: {items}
+                    Average order value: ₹{average:,.2f}
+
+                    MENU PERFORMANCE:
+                    {products.to_string(index=False)}
+
+                    DAILY REVENUE:
+                    {daily.to_string(index=False)}
+
+                    Answer the owner's question clearly.
+                    Give practical, evidence-based suggestions.
+                    """
+
+                    recent_history = st.session_state.ai_messages[-9:]
+
+                    conversation = "\n".join(
+                        f"{m['role']}: {m['content']}"
+                        for m in recent_history
+                    )
+
+                    response = client.models.generate_content(
+                        model="gemini-2.5-flash",
+                        contents=(
+                            business_context
+                            + "\nCONVERSATION:\n"
+                            + conversation
+                        )
+                    )
+
+                    answer = response.text or (
+                        "I couldn't generate a response. "
+                        "Please try again."
+                    )
+
+                except Exception as e:
+                    answer = (
+                        "I couldn't connect to the AI service. "
+                        "Please check your API key, model access "
+                        "and API usage limits. "
+                        f"Technical detail: {str(e)[:250]}"
+                    )
+
+                st.markdown(answer)
+
+        st.session_state.ai_messages.append({
+            "role": "assistant",
+            "content": answer
+        })
+
+    if st.button("Clear conversation"):
+        st.session_state.ai_messages = []
+        st.rerun()
 
     st.success("Analysis complete. Your data has been processed.")
 
