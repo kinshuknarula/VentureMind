@@ -107,6 +107,7 @@ try:
         st.write("Required columns:", ", ".join(required))
         st.stop()
 
+   
     # DATA QUALITY & VALIDATION ENGINE
 
     st.divider()
@@ -145,7 +146,7 @@ try:
         (numeric_price < 0)
     ).sum()
 
-    # Check duplicate order records
+    # Check duplicate records
     duplicate_records = original_df.duplicated().sum()
 
     # Clean data
@@ -167,13 +168,49 @@ try:
 
     removed_rows = total_rows - len(df)
 
-    # Display report
+    # DATA QUALITY SCORE
+    if total_rows > 0:
+        quality_score = (len(df) / total_rows) * 100
+    else:
+        quality_score = 0
+
+    # QUALITY STATUS
+    if quality_score >= 95:
+        quality_status = "Excellent"
+        status_color = "success"
+    elif quality_score >= 80:
+        quality_status = "Needs Attention"
+        status_color = "warning"
+    else:
+        quality_status = "Critical"
+        status_color = "error"
+
+    # DISPLAY QUALITY SCORE
+    st.subheader("Overall Data Quality")
+
+    score_col1, score_col2 = st.columns([2, 1])
+
+    with score_col1:
+        st.metric(
+            "Data Quality Score",
+            f"{quality_score:.1f}%"
+        )
+
+        st.progress(quality_score / 100)
+
+    with score_col2:
+        st.metric("Quality Status", quality_status)
+
+    # DISPLAY ROW SUMMARY
+    st.subheader("Record Summary")
+
     col1, col2, col3 = st.columns(3)
 
     col1.metric("Total Uploaded Rows", total_rows)
     col2.metric("Valid Rows", len(df))
     col3.metric("Removed Rows", removed_rows)
 
+    # VALIDATION FINDINGS
     st.subheader("Validation Findings")
 
     findings = [
@@ -190,12 +227,20 @@ try:
         else:
             st.warning(f"{issue}: {count} found")
 
+    # BUSINESS-FRIENDLY SUMMARY
+    st.subheader("Data Quality Summary")
+
     if removed_rows == 0:
-        st.success("Your uploaded data passed all row-level cleaning checks!")
+        st.success(
+            "All uploaded records were retained. "
+            "No rows needed to be removed during cleaning."
+        )
     else:
         st.info(
-            f"{removed_rows} rows were removed during cleaning. "
-            "Analysis will use the remaining valid records."
+            f"VENTUREMIND retained {len(df)} of {total_rows} "
+            f"uploaded records. {removed_rows} records were "
+            "removed during cleaning. All subsequent analysis "
+            "uses the retained records."
         )
 
     if df.empty:
