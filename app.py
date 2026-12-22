@@ -219,6 +219,13 @@ try:
 
     st.subheader("Menu performance")
     st.dataframe(products, use_container_width=True)
+
+
+    profit_products = None
+    total_revenue = 0
+    total_cost = 0
+    total_profit = 0
+    profit_margin = 0
     # PROFITABILITY DASHBOARD
 
     if cost_file is not None:
@@ -420,7 +427,7 @@ try:
                 Answer the owner's question clearly.
                 Give practical, evidence-based suggestions.
                 """
-                if cost_file is not None and not analysed_df.empty:
+                if cost_file is not None:
                     business_context += f"""
 
                     PROFITABILITY DATA:
