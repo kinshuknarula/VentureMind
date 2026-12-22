@@ -1,0 +1,116 @@
+
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+
+st.set_page_config(
+    page_title="VENTUREMIND",
+    page_icon="📊",
+    layout="wide"
+)
+
+st.markdown("""
+<style>
+.main {background-color: #ffffff;}
+h1, h2, h3 {color: #172554;}
+[data-testid="stMetric"] {
+    background: #f8fafc;
+    padding: 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+</style>
+""", unsafe_allow_html=True)
+
+st.title("VENTUREMIND")
+st.caption("Your business data. Your next big decision.")
+st.divider()
+
+st.sidebar.header("Business dashboard")
+uploaded_file = st.sidebar.file_uploader(
+    "Upload restaurant sales data",
+    type=["csv", "xlsx"]
+)
+
+st.sidebar.info("Upload a sales file to begin your analysis.")
+
+if uploaded_file is None:
+    st.subheader("Welcome to your business intelligence dashboard")
+    st.write("Upload a CSV or Excel sales report to discover what's happening in your restaurant.")
+    st.info("Your data stays within this app session. Avoid uploading sensitive customer information.")
+    st.subheader("What VENTUREMIND can analyse")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Revenue", "—", "Sales performance")
+    c2.metric("Orders", "—", "Order volume")
+    c3.metric("Average order", "—", "Order value")
+    st.stop()
+
+try:
+    if uploaded_file.name.endswith(".csv"):
+        df = pd.read_csv(uploaded_file)
+    else:
+        df = pd.read_excel(uploaded_file)
+
+    required = ["order_date", "order_id", "item", "quantity", "unit_price"]
+    missing = [col for col in required if col not in df.columns]
+
+    if missing:
+        st.error("Missing columns: " + ", ".join(missing))
+        st.write("Required columns:", ", ".join(required))
+        st.stop()
+
+    df["order_date"] = pd.to_datetime(df["order_date"], errors="coerce")
+    df["quantity"] = pd.to_numeric(df["quantity"], errors="coerce")
+    df["unit_price"] = pd.to_numeric(df["unit_price"], errors="coerce")
+    df = df.dropna(subset=required)
+
+    df = df[(df["quantity"] > 0) & (df["unit_price"] >= 0)]
+    df["revenue"] = df["quantity"] * df["unit_price"]
+
+    if df.empty:
+        st.error("No valid sales records found.")
+        st.stop()
+
+    revenue = df["revenue"].sum()
+    orders = df["order_id"].nunique()
+    items = df["quantity"].sum()
+    average = revenue / orders if orders else 0
+
+    st.subheader("Your business at a glance")
+    a, b, c, d = st.columns(4)
+    a.metric("Total revenue", f"₹{revenue:,.2f}")
+    b.metric("Total orders", f"{orders:,}")
+    c.metric("Items sold", f"{items:,.0f}")
+    d.metric("Average order value", f"₹{average:,.2f}")
+
+    st.divider()
+    st.subheader("Revenue over time")
+    daily = df.groupby(df["order_date"].dt.date)["revenue"].sum().reset_index()
+    daily.columns = ["Date", "Revenue"]
+    fig = px.line(daily, x="Date", y="Revenue", markers=True)
+    fig.update_layout(template="plotly_white")
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.subheader("Top-performing menu items")
+    products = df.groupby("item").agg(
+        Revenue=("revenue", "sum"),
+        Quantity_Sold=("quantity", "sum")
+    ).sort_values("Revenue", ascending=False).reset_index()
+
+    fig2 = px.bar(
+        products.head(10),
+        x="item",
+        y="Revenue",
+        color="Revenue",
+        title="Top 10 items by revenue"
+    )
+    fig2.update_layout(template="plotly_white")
+    st.plotly_chart(fig2, use_container_width=True)
+
+    st.subheader("Menu performance")
+    st.dataframe(products, use_container_width=True)
+
+    st.success("Analysis complete. Your data has been processed.")
+
+except Exception as e:
+    st.error(f"Could not analyse this file: {e}")
