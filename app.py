@@ -319,7 +319,15 @@ try:
     if df.empty:
         st.error("No valid sales records found.")
         st.stop()
-
+    # VENTUREMIND NAVIGATION
+    overview_tab, menu_tab, profit_tab, decision_tab, simulator_tab = st.tabs([
+        "Overview",
+        "Menu Intelligence",
+        "Profitability",
+        "Decision Centre",
+        "Decision Simulator"
+    ])
+    
     # BUSINESS METRICS
     revenue = df["revenue"].sum()
     orders = df["order_id"].nunique()
