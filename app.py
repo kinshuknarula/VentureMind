@@ -1211,7 +1211,9 @@ try:
         # FINDING 4: PROFITABILITY
         if profit_products is not None and not profit_products.empty:
 
-            best_profit_item = profit_products.iloc[0]
+            best_profit_item = profit_products.sort_values(
+                "Gross_Profit", ascending=False
+            ).iloc[0]
 
             findings.append({
                 "priority": 1,
@@ -1231,6 +1233,38 @@ try:
                     "only, not all operating expenses."
                 )
             })
+
+            # FINDING 5: HIGHEST PROFIT MARGIN
+            margin_data = profit_products.dropna(
+                subset=["Profit_Margin"]
+            )
+
+            if not margin_data.empty:
+
+                best_margin_item = margin_data.sort_values(
+                    "Profit_Margin", ascending=False
+                ).iloc[0]
+
+                findings.append({
+                    "priority": 1,
+                    "level": "HIGH-MARGIN OPPORTUNITY",
+                    "title": "Highest gross profit margin",
+                    "evidence": (
+                        f"{best_margin_item['item']} has a gross "
+                        f"profit margin of "
+                        f"{best_margin_item['Profit_Margin']:.2f}%."
+                    ),
+                    "action": (
+                        "Review whether this item could receive "
+                        "greater menu visibility while monitoring "
+                        "its sales volume and ingredient costs."
+                    ),
+                    "limitation": (
+                        "A high gross profit margin does not "
+                        "necessarily mean the item generates "
+                        "the highest total gross profit."
+                    )
+                })
 
     # DISPLAY PRIORITISED FINDINGS
 
