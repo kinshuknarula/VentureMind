@@ -1240,9 +1240,9 @@ try:
             )
             if not margin_data.empty:
 
-                best_margin_item = margin_data.sort_values(
-                    "Profit_Margin", ascending=False
-                ).iloc[0]
+            best_margin_item = margin_data.sort_values(
+                "Profit_Margin_%", ascending=False
+            ).iloc[0]
 
                 findings.append({
                     "priority": 1,
