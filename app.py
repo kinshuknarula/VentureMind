@@ -1236,9 +1236,8 @@ try:
 
             # FINDING 5: HIGHEST PROFIT MARGIN
             margin_data = profit_products.dropna(
-                subset=["Profit_Margin"]
+                subset=["Profit_Margin_%"]
             )
-
             if not margin_data.empty:
 
                 best_margin_item = margin_data.sort_values(
@@ -1252,7 +1251,7 @@ try:
                     "evidence": (
                         f"{best_margin_item['item']} has a gross "
                         f"profit margin of "
-                        f"{best_margin_item['Profit_Margin']:.2f}%."
+                        f"{best_margin_item['Profit_Margin_%']:.2f}%."
                     ),
                     "action": (
                         "Review whether this item could receive "
