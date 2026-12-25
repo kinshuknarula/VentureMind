@@ -407,49 +407,47 @@ try:
     if df.empty:
         st.error("No valid sales records found.")
         st.stop()
-    # VENTUREMIND NAVIGATION
 
+
+    if st.session_state.active_page == "Overview":
+
+        # BUSINESS METRICS
+        revenue = df["revenue"].sum()
+        orders = df["order_id"].nunique()
+        items = df["quantity"].sum()
+        average = revenue / orders if orders else 0
+
+        st.subheader("Your business at a glance")
+
+        a, b, c, d = st.columns(4)
+
+        a.metric("Total revenue", f"₹{revenue:,.2f}")
+        b.metric("Total orders", f"{orders:,}")
+        c.metric("Items sold", f"{items:,.0f}")
+        d.metric("Average order value", f"₹{average:,.2f}")
+        
+        # REVENUE OVER TIME
+        st.divider()
+        st.subheader("Revenue over time")
     
-    # BUSINESS METRICS
-
+        daily = (
+            df.groupby(df["order_date"].dt.date)["revenue"]
+            .sum()
+            .reset_index()
+        )
     
-
-    revenue = df["revenue"].sum()
-    orders = df["order_id"].nunique()
-    items = df["quantity"].sum()
-    average = revenue / orders if orders else 0
-
-    st.subheader("Your business at a glance")
-
-    a, b, c, d = st.columns(4)
-
-    a.metric("Total revenue", f"₹{revenue:,.2f}")
-    b.metric("Total orders", f"{orders:,}")
-    c.metric("Items sold", f"{items:,.0f}")
-    d.metric("Average order value", f"₹{average:,.2f}")
+        daily.columns = ["Date", "Revenue"]
     
-    # REVENUE OVER TIME
-    st.divider()
-    st.subheader("Revenue over time")
-
-    daily = (
-        df.groupby(df["order_date"].dt.date)["revenue"]
-        .sum()
-        .reset_index()
-    )
-
-    daily.columns = ["Date", "Revenue"]
-
-    fig = px.line(
-        daily,
-        x="Date",
-        y="Revenue",
-        markers=True
-    )
-
-    fig.update_layout(template="plotly_white")
-
-    st.plotly_chart(fig, use_container_width=True)
+        fig = px.line(
+            daily,
+            x="Date",
+            y="Revenue",
+            markers=True
+        )
+    
+        fig.update_layout(template="plotly_white")
+    
+        st.plotly_chart(fig, use_container_width=True)
 
    
     # MENU PERFORMANCE INTELLIGENCE
