@@ -1,0 +1,21 @@
+order_date,order_id,item,quantity,unit_price
+2026-12-01,O001,Margherita Pizza,2,260
+2026-12-01,O002,French Fries,2,100
+2026-12-02,O003,Margherita Pizza,1,260
+2026-12-02,O004,Filter Coffee,3,100
+2026-12-03,O005,French Fries,3,100
+2026-12-03,O006,Veg Burger,2,180
+2026-12-04,O007,Margherita Pizza,3,260
+2026-12-04,O008,Cold Coffee,2,150
+2026-12-05,O009,Paneer Wrap,2,180
+2026-12-05,O010,French Fries,2,100
+2026-12-06,O011,Filter Coffee,4,100
+2026-12-06,O012,Veg Burger,2,180
+2026-12-07,O013,Margherita Pizza,2,260
+2026-12-07,O014,Cold Coffee,3,150
+2026-12-08,O015,French Fries,3,100
+2026-12-08,O016,Paneer Wrap,2,180
+2026-12-09,O017,Veg Burger,1,180
+2026-12-09,O018,Filter Coffee,2,100
+2026-12-10,O019,Margherita Pizza,2,260
+2026-12-10,O020,French Fries,2,100
