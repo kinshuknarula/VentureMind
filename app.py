@@ -337,7 +337,8 @@ if page == "Home":
 
     st.markdown("")
 
-    # REVENUE CHART + BUSINESS PULSE
+   
+# REVENUE CHART + BUSINESS PULSE
     left, right = st.columns([1.65, 1])
 
     with left:
@@ -379,11 +380,7 @@ if page == "Home":
                     font=dict(color="#C8CBE0"),
                 )
 
-                fig.update_xaxes(
-                    showgrid=False,
-                    zeroline=False
-                )
-
+                fig.update_xaxes(showgrid=False, zeroline=False)
                 fig.update_yaxes(
                     gridcolor="rgba(160,160,190,0.12)",
                     zeroline=False
@@ -397,105 +394,98 @@ if page == "Home":
             else:
                 st.info("No daily sales records available yet.")
 
-  
     with right:
         with st.container(border=True):
             st.markdown("### ⚡ Business Pulse")
             st.caption("A deeper look at your business performance.")
 
-    # DATA HEALTH
-st.markdown("#### 🛡️ Data health")
+            # DATA HEALTH
+            st.markdown("#### 🛡️ Data health")
 
-st.metric(
-    "Data quality score",
-    f"{quality['score']:.1f}%",
-    quality["status"]
-)
+            st.metric(
+                "Data quality score",
+                f"{quality['score']:.1f}%",
+                quality["status"]
+            )
 
-st.progress(quality["score"] / 100)
+            st.progress(quality["score"] / 100)
 
-health_col1, health_col2 = st.columns(2)
+            health_col1, health_col2 = st.columns(2)
+            health_col1.metric("Valid records", f"{quality['valid_rows']:,}")
+            health_col2.metric("Removed records", f"{quality['removed_rows']:,}")
 
-health_col1.metric(
-    "Valid records",
-    f"{quality['valid_rows']:,}"
-)
+            st.divider()
 
-health_col2.metric(
-    "Removed records",
-    f"{quality['removed_rows']:,}"
-)
+            # MENU PERFORMANCE
+            st.markdown("#### 🏆 Menu performance")
 
-st.divider()
+            if not products.empty:
+                revenue_leader = products.iloc[0]
+                best_units = products.sort_values(
+                    "Quantity_Sold", ascending=False
+                ).iloc[0]
 
-# MENU PERFORMANCE
-st.markdown("#### 🏆 Menu performance")
+                st.write("**Top revenue-generating item**")
+                st.subheader(str(revenue_leader["item"]))
+                st.write(f"₹{revenue_leader['Revenue']:,.2f} revenue")
 
-if not products.empty:
-    revenue_leader = products.iloc[0]
-    best_units = products.sort_values(
-        "Quantity_Sold", ascending=False
-    ).iloc[0]
+                st.write("**Most popular item**")
+                st.subheader(str(best_units["item"]))
+                st.write(f"{best_units['Quantity_Sold']:,.0f} units sold")
+            else:
+                st.info("No menu performance data available.")
 
-    st.write("**Top revenue-generating item**")
-    st.subheader(str(revenue_leader["item"]))
-    st.write(f"₹{revenue_leader['Revenue']:,.2f} revenue")
+            st.divider()
 
-    st.write("**Most popular item**")
-    st.subheader(str(best_units["item"]))
-    st.write(f"{best_units['Quantity_Sold']:,.0f} units sold")
-else:
-    st.info("No menu performance data available.")
+            # SALES TRENDS
+            st.markdown("#### 📈 Sales trends")
 
-st.divider()
+            if trends.get("best_day") is not None:
+                best_day = trends["best_day"]
+                worst_day = trends["worst_day"]
 
-# SALES TRENDS
-st.markdown("#### 📈 Sales trends")
+                st.write("**Strongest sales day**")
+                st.write(
+                    f"{pd.to_datetime(best_day['Date']).strftime('%d %b %Y')} "
+                    f"— ₹{best_day['Revenue']:,.2f}"
+                )
 
-if trends.get("best_day") is not None:
-    best_day = trends["best_day"]
-    worst_day = trends["worst_day"]
+                st.write("**Lowest sales day**")
+                st.write(
+                    f"{pd.to_datetime(worst_day['Date']).strftime('%d %b %Y')} "
+                    f"— ₹{worst_day['Revenue']:,.2f}"
+                )
 
-    st.write("**Strongest sales day**")
-    st.write(
-        f"{pd.to_datetime(best_day['Date']).strftime('%d %b %Y')} "
-        f"— ₹{best_day['Revenue']:,.2f}"
-    )
+                trend_col1, trend_col2 = st.columns(2)
+                trend_col1.metric(
+                    "Weekday average", f"₹{trends['weekday_avg']:,.2f}"
+                )
+                trend_col2.metric(
+                    "Weekend average", f"₹{trends['weekend_avg']:,.2f}"
+                )
+            else:
+                st.info("More sales dates are needed for trend insights.")
 
-    st.write("**Lowest sales day**")
-    st.write(
-        f"{pd.to_datetime(worst_day['Date']).strftime('%d %b %Y')} "
-        f"— ₹{worst_day['Revenue']:,.2f}"
-    )
+            st.divider()
 
-    trend_col1, trend_col2 = st.columns(2)
-    trend_col1.metric("Weekday average", f"₹{trends['weekday_avg']:,.2f}")
-    trend_col2.metric("Weekend average", f"₹{trends['weekend_avg']:,.2f}")
-else:
-    st.info("More sales dates are needed for trend insights.")
+            # PROFITABILITY
+            st.markdown("#### 💰 Profitability")
 
-st.divider()
+            if profit["available"]:
+                profit_col1, profit_col2 = st.columns(2)
+                profit_col1.metric(
+                    "Gross profit", f"₹{profit['gross_profit']:,.2f}"
+                )
+                profit_col2.metric(
+                    "Gross margin", f"{profit['margin']:.1f}%"
+                )
+                st.caption("Based on supplied ingredient costs only.")
+            else:
+                st.info(
+                    "Upload ingredient-cost data to unlock "
+                    "gross profit and margin insights."
+                )
 
-# PROFITABILITY
-st.markdown("#### 💰 Profitability")
-
-if profit["available"]:
-    profit_col1, profit_col2 = st.columns(2)
-
-    profit_col1.metric(
-        "Gross profit", f"₹{profit['gross_profit']:,.2f}"
-    )
-    profit_col2.metric(
-        "Gross margin", f"{profit['margin']:.1f}%"
-    )
-
-    st.caption("Based on supplied ingredient costs only.")
-else:
-    st.info(
-        "Upload ingredient-cost data to unlock "
-        "gross profit and margin insights."
-    )
-           
     # QUICK INSIGHTS
     st.markdown("")
     st.markdown("### 💡 Your business highlights")
@@ -509,11 +499,7 @@ else:
                 "Explore revenue trends, compare periods and "
                 "understand your sales performance."
             )
-            if st.button(
-                "Explore sales →",
-                key="home_sales",
-                use_container_width=True
-            ):
+            if st.button("Explore sales →", key="home_sales", use_container_width=True):
                 st.session_state.active_page = "Sales Analytics"
                 st.rerun()
 
@@ -524,11 +510,7 @@ else:
                 "Discover your bestsellers, revenue leaders "
                 "and menu items worth reviewing."
             )
-            if st.button(
-                "Explore menu →",
-                key="home_menu",
-                use_container_width=True
-            ):
+            if st.button("Explore menu →", key="home_menu", use_container_width=True):
                 st.session_state.active_page = "Menu Intelligence"
                 st.rerun()
 
@@ -539,11 +521,7 @@ else:
                 "Turn your business data into evidence-based "
                 "findings and recommended actions."
             )
-            if st.button(
-                "View decisions →",
-                key="home_decisions",
-                use_container_width=True
-            ):
+            if st.button("View decisions →", key="home_decisions", use_container_width=True):
                 st.session_state.active_page = "Decision Centre"
                 st.rerun()
 
@@ -562,14 +540,10 @@ else:
     for start in range(0, len(cards), 2):
         cols = st.columns(2)
 
-        for col, (name, icon, description) in zip(
-            cols, cards[start:start + 2]
-        ):
+        for col, (name, icon, description) in zip(cols, cards[start:start + 2]):
             with col:
                 with st.container(border=True):
-                    st.markdown(
-                        f"### {icon} {name}"
-                    )
+                    st.markdown(f"### {icon} {name}")
                     st.write(description)
 
                     if st.button(
