@@ -90,7 +90,64 @@ div.stButton > button:hover {
 .vm-muted {
     opacity: .65;
 }
-
+/* HOME DASHBOARD UPGRADE */
+.vm-hero {
+    background: linear-gradient(120deg, #202B49 0%, #30265A 60%, #422C69 100%);
+    border: 1px solid rgba(160, 140, 255, .25);
+    border-radius: 22px;
+    padding: 30px;
+    margin: 10px 0 26px 0;
+}
+.vm-hero-kicker {
+    color: #C5B9FF;
+    font-size: .76rem;
+    font-weight: 750;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+}
+.vm-hero-title {
+    color: #FFFFFF;
+    font-size: 2.15rem;
+    font-weight: 800;
+    letter-spacing: -.055em;
+    margin: 8px 0;
+}
+.vm-hero-description {
+    color: #D2D5E8;
+    font-size: .98rem;
+}
+.vm-panel {
+    background: rgba(110, 100, 160, .09);
+    border: 1px solid rgba(150, 140, 190, .20);
+    border-radius: 18px;
+    padding: 20px;
+    min-height: 100%;
+}
+.vm-feature-card {
+    background: var(--secondary-background-color);
+    border: 1px solid var(--vm-border);
+    border-radius: 17px;
+    padding: 18px;
+    min-height: 135px;
+    transition: transform .2s ease, border-color .2s ease;
+}
+.vm-feature-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--vm-purple);
+}
+.vm-feature-icon {
+    font-size: 1.45rem;
+}
+.vm-feature-title {
+    font-size: 1.05rem;
+    font-weight: 750;
+    margin-top: 9px;
+}
+.vm-feature-description {
+    font-size: .85rem;
+    opacity: .68;
+    margin-top: 5px;
+}
 h1, h2, h3 {
     letter-spacing: -0.035em;
 }
@@ -248,52 +305,237 @@ comparison = period_comparison(df)
 trends = trend_metrics(df, daily)
 
 # Home workspace
+
+# HOME WORKSPACE
 if page == "Home":
-    st.title("Your business command centre")
-    st.caption("A live overview of the uploaded sales data.")
-    st.subheader("Business at a glance")
+
+    # HERO SECTION
+    st.markdown("""
+    <div class="vm-hero">
+        <div class="vm-hero-kicker">VENTUREMIND · BUSINESS INTELLIGENCE</div>
+        <div class="vm-hero-title">Your business, at a glance.</div>
+        <div class="vm-hero-description">
+            Understand performance, discover opportunities and make
+            smarter decisions using your sales data.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # BUSINESS METRICS
+    st.markdown("### Your business overview")
+
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Total revenue", f"₹{metrics['revenue']:,.2f}")
-    m2.metric("Orders", f"{metrics['orders']:,}")
-    m3.metric("Items sold", f"{metrics['items']:,.0f}")
-    m4.metric("Average order value", f"₹{metrics['aov']:,.2f}")
-    left, right = st.columns([1.5, 1])
+
+    with m1:
+        st.metric("💰 Total revenue", f"₹{metrics['revenue']:,.2f}")
+    with m2:
+        st.metric("🧾 Total orders", f"{metrics['orders']:,}")
+    with m3:
+        st.metric("📦 Items sold", f"{metrics['items']:,.0f}")
+    with m4:
+        st.metric("🛍️ Average order", f"₹{metrics['aov']:,.2f}")
+
+    st.markdown("")
+
+    # REVENUE CHART + BUSINESS PULSE
+    left, right = st.columns([1.65, 1])
+
     with left:
-        st.subheader("Revenue over time")
-        if not daily.empty:
-            import plotly.express as px
-            fig = px.line(daily, x="Date", y="Revenue", markers=True, title="Daily revenue")
-            fig.update_layout(template="plotly_white", margin=dict(l=10,r=10,t=45,b=10))
-            st.plotly_chart(fig, use_container_width=True)
+        with st.container(border=True):
+            st.markdown("### 📈 Revenue performance")
+            st.caption("Explore how your sales revenue changes over time.")
+
+            if not daily.empty:
+                import plotly.graph_objects as go
+
+                fig = go.Figure()
+
+                fig.add_trace(go.Scatter(
+                    x=daily["Date"],
+                    y=daily["Revenue"],
+                    mode="lines+markers",
+                    name="Revenue",
+                    line=dict(color="#9885FF", width=3),
+                    marker=dict(size=7, color="#B8A9FF"),
+                    fill="tozeroy",
+                    fillcolor="rgba(152,133,255,0.13)",
+                    hovertemplate=(
+                        "<b>%{x|%d %b %Y}</b><br>"
+                        "Revenue: ₹%{y:,.2f}"
+                        "<extra></extra>"
+                    )
+                ))
+
+                fig.update_layout(
+                    template="plotly_dark",
+                    height=330,
+                    margin=dict(l=5, r=5, t=15, b=5),
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)",
+                    showlegend=False,
+                    hovermode="x unified",
+                    xaxis_title=None,
+                    yaxis_title="Revenue (₹)",
+                    font=dict(color="#C8CBE0"),
+                )
+
+                fig.update_xaxes(
+                    showgrid=False,
+                    zeroline=False
+                )
+
+                fig.update_yaxes(
+                    gridcolor="rgba(160,160,190,0.12)",
+                    zeroline=False
+                )
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True,
+                    config={"displayModeBar": False}
+                )
+            else:
+                st.info("No daily sales records available yet.")
+
     with right:
-        st.subheader("Business pulse")
-        st.metric("Data quality", f"{quality['score']:.1f}%", quality["status"])
-        if not products.empty:
-            st.write(f"**Revenue leader:** {products.iloc[0]['item']}")
-            best_units = products.sort_values("Quantity_Sold", ascending=False).iloc[0]
-            st.write(f"**Most units sold:** {best_units['item']}")
-        if profit["available"]:
-            st.write(f"**Gross profit:** ₹{profit['gross_profit']:,.2f}")
-        else:
-            st.info("Upload an optional cost file to unlock gross-profit analysis.")
-    st.subheader("Explore your workspaces")
+        with st.container(border=True):
+            st.markdown("### ⚡ Business pulse")
+            st.caption("A quick health check of your uploaded data.")
+
+            st.metric(
+                "Data quality",
+                f"{quality['score']:.1f}%",
+                quality["status"]
+            )
+
+            st.progress(quality["score"] / 100)
+
+            st.divider()
+
+            if not products.empty:
+                revenue_leader = products.iloc[0]
+
+                best_units = products.sort_values(
+                    "Quantity_Sold",
+                    ascending=False
+                ).iloc[0]
+
+                st.markdown("**🏆 Revenue leader**")
+                st.write(str(revenue_leader["item"]))
+                st.caption(
+                    f"₹{revenue_leader['Revenue']:,.2f} in revenue"
+                )
+
+                st.divider()
+
+                st.markdown("**🔥 Most units sold**")
+                st.write(str(best_units["item"]))
+                st.caption(
+                    f"{best_units['Quantity_Sold']:,.0f} units sold"
+                )
+
+            if profit["available"]:
+                st.divider()
+                st.markdown("**💎 Gross profit**")
+                st.subheader(f"₹{profit['gross_profit']:,.2f}")
+                st.caption("Based on supplied ingredient costs.")
+            else:
+                st.info(
+                    "Add ingredient costs to unlock gross-profit insights."
+                )
+
+    # QUICK INSIGHTS
+    st.markdown("")
+    st.markdown("### 💡 Your business highlights")
+
+    insight_cols = st.columns(3)
+
+    with insight_cols[0]:
+        with st.container(border=True):
+            st.markdown("#### 📊 Sales")
+            st.write(
+                "Explore revenue trends, compare periods and "
+                "understand your sales performance."
+            )
+            if st.button(
+                "Explore sales →",
+                key="home_sales",
+                use_container_width=True
+            ):
+                st.session_state.active_page = "Sales Analytics"
+                st.rerun()
+
+    with insight_cols[1]:
+        with st.container(border=True):
+            st.markdown("#### 🍽️ Menu")
+            st.write(
+                "Discover your bestsellers, revenue leaders "
+                "and menu items worth reviewing."
+            )
+            if st.button(
+                "Explore menu →",
+                key="home_menu",
+                use_container_width=True
+            ):
+                st.session_state.active_page = "Menu Intelligence"
+                st.rerun()
+
+    with insight_cols[2]:
+        with st.container(border=True):
+            st.markdown("#### 🧠 Decisions")
+            st.write(
+                "Turn your business data into evidence-based "
+                "findings and recommended actions."
+            )
+            if st.button(
+                "View decisions →",
+                key="home_decisions",
+                use_container_width=True
+            ):
+                st.session_state.active_page = "Decision Centre"
+                st.rerun()
+
+    # WORKSPACE EXPLORER
+    st.markdown("")
+    st.markdown("### 🚀 Explore VENTUREMIND")
+    st.caption("Choose a workspace to explore a different part of your business.")
+
     cards = [
-        ("Sales Analytics", "📈", "Revenue trends and period comparisons."),
-        ("Menu Intelligence", "🍽️", "Understand what sells and what needs attention."),
-        ("Profitability", "💰", "Explore ingredient costs and gross margins."),
-        ("Decision Centre", "🧠", "Prioritised findings with evidence and actions."),
-        ("Decision Simulator", "🎛️", "Model hypothetical price and demand changes."),
-        ("Data Quality", "🛡️", "Review validation and cleaning results."),
-        ("AI Analyst", "✨", "Ask questions about your business."),
+        ("Profitability", "💰", "Understand ingredient costs and gross margins."),
+        ("Decision Simulator", "🎛️", "Test hypothetical business changes."),
+        ("Data Quality", "🛡️", "Inspect the quality of your sales records."),
+        ("AI Analyst", "✨", "Ask questions and explore your business data."),
     ]
-    for start in range(0, len(cards), 3):
-        cols = st.columns(3)
-        for col, (name, icon, desc) in zip(cols, cards[start:start+3]):
+
+    for start in range(0, len(cards), 2):
+        cols = st.columns(2)
+
+        for col, (name, icon, description) in zip(
+            cols, cards[start:start + 2]
+        ):
             with col:
-                st.markdown(f'<div class="vm-card"><h3>{icon} {name}</h3><p>{desc}</p></div>', unsafe_allow_html=True)
-                if st.button(f"Open {name}", key=f"home_{name}", use_container_width=True):
-                    st.session_state.active_page = name
-                    st.rerun()
+                with st.container(border=True):
+                    st.markdown(
+                        f"### {icon} {name}"
+                    )
+                    st.write(description)
+
+                    if st.button(
+                        f"Open {name} →",
+                        key=f"home_workspace_{name}",
+                        use_container_width=True
+                    ):
+                        st.session_state.active_page = name
+                        st.rerun()
+
+    # PRIVACY NOTE
+    st.markdown("")
+    st.caption(
+        "VENTUREMIND provides decision support based on uploaded records. "
+        "Gross profit uses supplied ingredient costs only. "
+        "AI questions may send relevant business summaries to Google's Gemini API."
+    )
+
 
 elif page == "Sales Analytics":
     st.title("Sales Analytics")
