@@ -589,8 +589,7 @@ else:
     )
 
 
-
-    elif page == "Sales Analytics":
+elif page == "Sales Analytics":
 
     st.title("📈 Sales Intelligence")
     st.caption("Explore your revenue performance and discover sales patterns.")
