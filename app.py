@@ -10,22 +10,103 @@ from ai_engine import answer_business_question
 
 st.set_page_config(page_title="VENTUREMIND", page_icon="📊", layout="wide")
 
+
 st.markdown("""
 <style>
-:root { --vm-radius: 16px; }
-.block-container {padding-top: 1.2rem; padding-bottom: 3rem; max-width: 1500px;}
-[data-testid="stMetric"] {
-  background: var(--secondary-background-color);
-  border: 1px solid rgba(128,128,128,.20);
-  padding: 16px 18px; border-radius: 14px;
+:root {
+    --vm-purple: #7965E8;
+    --vm-navy: #17213B;
+    --vm-border: rgba(130, 140, 170, 0.20);
 }
-div.stButton > button {border-radius: 10px; min-height: 42px; font-weight: 600;}
-.vm-brand {font-size: 1.55rem; font-weight: 800; letter-spacing: -.04em;}
-.vm-sub {color: var(--text-color); opacity: .65; font-size: .88rem;}
-.vm-card {border:1px solid rgba(128,128,128,.22); border-radius:16px; padding:18px; min-height:130px;}
-.vm-muted {opacity:.7;}
+
+.block-container {
+    padding-top: 2.8rem;
+    padding-bottom: 3rem;
+    max-width: 1500px;
+    overflow: visible;
+}
+
+.stApp {
+    background: linear-gradient(
+        145deg,
+        rgba(121, 101, 232, 0.045),
+        transparent 38%
+    );
+}
+
+.vm-brand {
+    font-size: 2rem;
+    font-weight: 850;
+    letter-spacing: -0.055em;
+    color: var(--text-color);
+    line-height: 1.3;
+}
+
+.vm-sub {
+    font-size: 0.92rem;
+    opacity: 0.65;
+    margin-top: 4px;
+}
+
+[data-testid="stMetric"] {
+    background: var(--secondary-background-color);
+    border: 1px solid var(--vm-border);
+    border-radius: 17px;
+    padding: 20px;
+    transition: transform .2s ease, border-color .2s ease;
+}
+
+[data-testid="stMetric"]:hover {
+    transform: translateY(-3px);
+    border-color: var(--vm-purple);
+}
+
+div.stButton > button {
+    border-radius: 12px;
+    min-height: 46px;
+    font-weight: 650;
+    transition: all .2s ease;
+}
+
+div.stButton > button:hover {
+    border-color: var(--vm-purple);
+    color: var(--vm-purple);
+}
+
+.vm-card {
+    background: var(--secondary-background-color);
+    border: 1px solid var(--vm-border);
+    border-radius: 18px;
+    padding: 22px;
+    min-height: 145px;
+    transition: all .2s ease;
+}
+
+.vm-card:hover {
+    border-color: var(--vm-purple);
+    transform: translateY(-3px);
+}
+
+.vm-muted {
+    opacity: .65;
+}
+
+h1, h2, h3 {
+    letter-spacing: -0.035em;
+}
+
+[data-testid="stPopover"] {
+    z-index: 999;
+}
+
+[data-testid="stExpander"] {
+    border: 1px solid var(--vm-border);
+    border-radius: 14px;
+}
+
 </style>
 """, unsafe_allow_html=True)
+
 
 PAGES = [
     ("Home", "🏠"),
@@ -81,15 +162,31 @@ with head_r:
 st.divider()
 
 # Top navigation with grouped labels, all navigation actions are real.
-nav_cols = st.columns(8)
-for col, (page, icon) in zip(nav_cols, PAGES):
-    with col:
-        if st.button(f"{icon} {page}", key=f"nav_{page}", use_container_width=True,
-                     type="primary" if st.session_state.active_page == page else "secondary"):
-            st.session_state.active_page = page
-            st.rerun()
+
+# NAVIGATION — TWO ROWS FOR FULL LABELS
+
+for row_start in range(0, len(PAGES), 4):
+    nav_cols = st.columns(4)
+
+    for col, (page_name, icon) in zip(
+        nav_cols, PAGES[row_start:row_start + 4]
+    ):
+        with col:
+            if st.button(
+                f"{icon}  {page_name}",
+                key=f"nav_{page_name}",
+                use_container_width=True,
+                type=(
+                    "primary"
+                    if st.session_state.active_page == page_name
+                    else "secondary"
+                )
+            ):
+                st.session_state.active_page = page_name
+                st.rerun()
 
 st.divider()
+
 
 # Read uploaded bytes on every rerun; no file uploader object is relied on after submit.
 sales_df = None
@@ -275,19 +372,42 @@ elif page == "Profitability":
         st.plotly_chart(px.bar(profit["products"].sort_values("Gross_Profit"), x="Gross_Profit", y="item", orientation="h", title="Gross profit by item"), use_container_width=True)
         st.info("This is gross profit after the supplied ingredient costs. It excludes rent, salaries, utilities, taxes, delivery fees and other operating expenses.")
 
+
 elif page == "Decision Centre":
-    st.title("Decision Centre")
-    st.caption("Prioritised findings based on the uploaded data—not guarantees or causal claims.")
+    st.title("Your Decision Centre")
+    st.caption("The key opportunities VENTUREMIND found in your data.")
+
     findings = build_findings(df, products, profit, daily)
+
     if not findings:
-        st.info("There are not enough records to generate findings.")
-    for item in findings:
-        with st.container(border=True):
-            st.markdown(f"**{item['level']} · {item['title']}**")
-            st.write(item["evidence"])
-            st.markdown("**Suggested next step**")
-            st.write(item["action"])
-            st.caption("Limitation: " + item["limitation"])
+        st.info("More sales records are needed to generate useful findings.")
+
+    else:
+        st.markdown("### Your business priorities")
+
+        for index, item in enumerate(findings):
+            with st.container(border=True):
+                top_left, top_right = st.columns([5, 1])
+
+                with top_left:
+                    st.markdown(
+                        f"**{item['title']}**"
+                    )
+
+                with top_right:
+                    st.caption(item["level"])
+
+                st.write(item["evidence"])
+
+                with st.expander("View recommendation and details"):
+                    st.markdown("**Recommended next step**")
+                    st.write(item["action"])
+
+                    st.divider()
+
+                    st.caption(
+                        "Important limitation: " + item["limitation"]
+                    )
 
 elif page == "Decision Simulator":
     st.title("Decision Simulator")
