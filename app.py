@@ -101,6 +101,94 @@ if uploaded_file is None:
     st.subheader("What VENTUREMIND can analyse")
 
 
+# VENTUREMIND APP NAVIGATION
+
+if "active_page" not in st.session_state:
+    st.session_state.active_page = "Home"
+
+def navigate_to(page):
+    st.session_state.active_page = page
+
+st.markdown("""
+<style>
+.feature-card {
+    background: var(--secondary-background-color);
+    border: 1px solid rgba(128,128,128,0.25);
+    border-radius: 14px;
+    padding: 18px;
+    min-height: 125px;
+}
+.feature-card:hover {
+    border-color: #6489D8;
+}
+</style>
+""", unsafe_allow_html=True)
+
+if st.session_state.active_page == "Home":
+
+    st.subheader("Welcome to your business command centre")
+    st.caption("Choose an intelligence tool to get started.")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.markdown("### 📊 Business Overview")
+        st.caption("Revenue, orders and sales trends.")
+        if st.button("Open Overview", use_container_width=True):
+            navigate_to("Overview")
+            st.rerun()
+
+    with col2:
+        st.markdown("### 🍽️ Menu Intelligence")
+        st.caption("Understand your menu performance.")
+        if st.button("Open Menu Intelligence", use_container_width=True):
+            navigate_to("Menu Intelligence")
+            st.rerun()
+
+    with col3:
+        st.markdown("### 💰 Profitability")
+        st.caption("Explore costs, gross profit and margins.")
+        if st.button("Open Profitability", use_container_width=True):
+            navigate_to("Profitability")
+            st.rerun()
+
+    col4, col5, col6 = st.columns(3)
+
+    with col4:
+        st.markdown("### 🧠 Decision Engine")
+        st.caption("Discover your highest-priority actions.")
+        if st.button("Open Decision Engine", use_container_width=True):
+            navigate_to("Decision Engine")
+            st.rerun()
+
+    with col5:
+        st.markdown("### 🎛️ Decision Simulator")
+        st.caption("Explore hypothetical business scenarios.")
+        if st.button("Open Simulator", use_container_width=True):
+            navigate_to("Decision Simulator")
+            st.rerun()
+
+    with col6:
+        st.markdown("### ✨ Data Quality")
+        st.caption("Check the reliability of your data.")
+        if st.button("Open Data Quality", use_container_width=True):
+            navigate_to("Data Quality")
+            st.rerun()
+
+    st.divider()
+    st.markdown("### 💬 Ask VENTUREMIND AI")
+    st.caption("Your AI business analyst is available to answer questions about your data.")
+    if st.button("Open AI Business Analyst", use_container_width=True):
+        navigate_to("AI Analyst")
+        st.rerun()
+
+else:
+    if st.button("← Back to Home"):
+        navigate_to("Home")
+        st.rerun()
+
+    st.subheader(st.session_state.active_page)
+
         
         
 
@@ -320,13 +408,7 @@ try:
         st.error("No valid sales records found.")
         st.stop()
     # VENTUREMIND NAVIGATION
-    overview_tab, menu_tab, profit_tab, decision_tab, simulator_tab = st.tabs([
-        "Overview",
-        "Menu Intelligence",
-        "Profitability",
-        "Decision Centre",
-        "Decision Simulator"
-    ])
+
     
     # BUSINESS METRICS
 
