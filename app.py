@@ -397,10 +397,114 @@ if page == "Home":
             else:
                 st.info("No daily sales records available yet.")
 
+  
     with right:
         with st.container(border=True):
-            st.markdown("### ⚡ Business pulse")
-            st.caption("A quick health check of your uploaded data.")
+            st.markdown("### ⚡ Business Pulse")
+            st.caption("A deeper look at your business performance.")
+
+            # DATA HEALTH
+            st.markdown("#### 🛡️ Data health")
+
+            st.metric(
+                "Data quality score",
+                f"{quality['score']:.1f}%",
+                quality["status"]
+            )
+
+            st.progress(quality["score"] / 100)
+
+            health_col1, health_col2 = st.columns(2)
+
+            health_col1.metric(
+                "Valid records",
+                f"{quality['valid_rows']:,}"
+            )
+
+            health_col2.metric(
+                "Removed records",
+                f"{quality['removed_rows']:,}"
+            )
+
+            st.divider()
+
+            # MENU PERFORMANCE
+            st.markdown("#### 🏆 Menu performance")
+
+            if not products.empty:
+                revenue_leader = products.iloc[0]
+
+                best_units = products.sort_values(
+                    "Quantity_Sold",
+                    ascending=False
+                ).iloc[0]
+
+                st.markdown("**Top revenue-generating item**")
+                st.subheader(str(revenue_leader["item"]))
+                st.write(
+                    f"₹{revenue_leader['Revenue']:,.2f} revenue"
+                )
+
+                st.markdown("**Most popular item by units sold**")
+                st.subheader(str(best_units["item"]))
+                st.write(
+                    f"{best_units['Quantity_Sold']:,.0f} units sold"
+                )
+            else:
+                st.info("No menu performance data available.")
+
+            st.divider()
+
+            # SALES PERFORMANCE
+            st.markdown("#### 📈 Sales performance")
+
+            if not daily.empty:
+                best_day = daily.loc[
+                    daily["Revenue"].idxmax()
+                ]
+
+                st.markdown("**Strongest sales day**")
+                st.subheader(
+                    pd.to_datetime(best_day["Date"]).strftime(
+                        "%d %b %Y"
+                    )
+                )
+                st.write(
+                    f"₹{best_day['Revenue']:,.2f} revenue"
+                )
+
+            st.metric(
+                "Average order value",
+                f"₹{metrics['aov']:,.2f}"
+            )
+
+            st.divider()
+
+            # PROFITABILITY
+            st.markdown("#### 💰 Profitability")
+
+            if profit["available"]:
+                profit_col1, profit_col2 = st.columns(2)
+
+                profit_col1.metric(
+                    "Gross profit",
+                    f"₹{profit['gross_profit']:,.2f}"
+                )
+
+                profit_col2.metric(
+                    "Gross margin",
+                    f"{profit['margin']:.1f}%"
+                )
+
+                st.caption(
+                    "Based on supplied ingredient costs only."
+                )
+            else:
+                st.info(
+                    "Upload ingredient-cost data to unlock "
+                    "gross profit and margin insights."
+                )
+
 
             st.metric(
                 "Data quality",
