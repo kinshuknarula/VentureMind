@@ -455,30 +455,42 @@ if page == "Home":
 
             st.divider()
 
+           
             # SALES PERFORMANCE
-            st.markdown("#### 📈 Sales performance")
+            st.markdown("#### 📈 Sales trends")
 
-            if not daily.empty:
-                best_day = daily.loc[
-                    daily["Revenue"].idxmax()
-                ]
+            if trends.get("best_day") is not None:
+                best_day = trends["best_day"]
+                worst_day = trends["worst_day"]
 
                 st.markdown("**Strongest sales day**")
                 st.subheader(
-                    pd.to_datetime(best_day["Date"]).strftime(
-                        "%d %b %Y"
-                    )
+                    pd.to_datetime(best_day["Date"]).strftime("%d %b %Y")
                 )
-                st.write(
-                    f"₹{best_day['Revenue']:,.2f} revenue"
+                st.write(f"₹{best_day['Revenue']:,.2f} revenue")
+
+                st.markdown("**Lowest sales day**")
+                st.subheader(
+                    pd.to_datetime(worst_day["Date"]).strftime("%d %b %Y")
+                )
+                st.write(f"₹{worst_day['Revenue']:,.2f} revenue")
+
+                st.divider()
+
+                st.markdown("**Weekday vs weekend**")
+                trend_col1, trend_col2 = st.columns(2)
+
+                trend_col1.metric(
+                    "Weekday average",
+                    f"₹{trends['weekday_avg']:,.2f}"
                 )
 
-            st.metric(
-                "Average order value",
-                f"₹{metrics['aov']:,.2f}"
-            )
-
-            st.divider()
+                trend_col2.metric(
+                    "Weekend average",
+                    f"₹{trends['weekend_avg']:,.2f}"
+                )
+            else:
+                st.info("More sales dates are needed for trend insights.")
 
             # PROFITABILITY
             st.markdown("#### 💰 Profitability")
@@ -641,34 +653,166 @@ if page == "Home":
     )
 
 
+
 elif page == "Sales Analytics":
-    st.title("Sales Analytics")
-    st.caption("Track sales performance and compare periods fairly.")
-    a,b,c,d = st.columns(4)
-    a.metric("Revenue", f"₹{metrics['revenue']:,.2f}")
-    b.metric("Orders", f"{metrics['orders']:,}")
-    c.metric("Items", f"{metrics['items']:,.0f}")
+
+    st.title("📈 Sales Intelligence")
+    st.caption("Explore your revenue performance and discover sales patterns.")
+
+    # KPI OVERVIEW
+    st.markdown("### Performance overview")
+
+    a, b, c, d = st.columns(4)
+
+    a.metric("Total revenue", f"₹{metrics['revenue']:,.2f}")
+    b.metric("Total orders", f"{metrics['orders']:,}")
+    c.metric("Items sold", f"{metrics['items']:,.0f}")
     d.metric("Average order value", f"₹{metrics['aov']:,.2f}")
-    import plotly.express as px
+
+    st.markdown("")
+
+    # REVENUE CHART
+    st.markdown("### Revenue over time")
+
     if not daily.empty:
-        st.subheader("Daily revenue")
-        st.plotly_chart(px.line(daily, x="Date", y="Revenue", markers=True), use_container_width=True)
-    st.subheader("Period comparison")
-    if comparison:
-        x,y,z = st.columns(3)
-        x.metric("Earlier-period daily revenue", f"₹{comparison['avg_daily_revenue_1']:,.2f}")
-        y.metric("Recent-period daily revenue", f"₹{comparison['avg_daily_revenue_2']:,.2f}", f"{comparison['daily_revenue_change']:+.1f}%" if comparison["daily_revenue_change"] is not None else None)
-        z.metric("Recent average order value", f"₹{comparison['aov_2']:,.2f}")
-        st.dataframe(comparison["menu_comparison"], use_container_width=True)
+        import plotly.graph_objects as go
+
+        fig = go.Figure()
+
+        fig.add_trace(go.Scatter(
+            x=daily["Date"],
+            y=daily["Revenue"],
+            mode="lines+markers",
+            name="Daily revenue",
+            line=dict(color="#9885FF", width=3),
+            marker=dict(size=7),
+            fill="tozeroy",
+            fillcolor="rgba(152,133,255,0.12)",
+            hovertemplate=(
+                "<b>%{x|%d %b %Y}</b><br>"
+                "Revenue: ₹%{y:,.2f}<extra></extra>"
+            )
+        ))
+
+        fig.update_layout(
+            template="plotly_dark",
+            height=390,
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            margin=dict(l=10, r=10, t=20, b=10),
+            font=dict(color="#C8CBE0"),
+            hovermode="x unified",
+            xaxis_title=None,
+            yaxis_title="Revenue (₹)",
+            xaxis_rangeslider_visible=True,
+        )
+
+        fig.update_xaxes(showgrid=False)
+        fig.update_yaxes(gridcolor="rgba(160,160,190,0.12)")
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True,
+            config={"displayModeBar": True}
+        )
+
     else:
-        st.info("At least two distinct sales dates are needed for period comparison.")
+        st.info("No daily revenue data is available.")
+
+    # PERIOD COMPARISON
+    st.markdown("### 🔄 Period comparison")
+
+    if comparison:
+
+        p1, p2, p3 = st.columns(3)
+
+        p1.metric(
+            "Earlier daily revenue",
+            f"₹{comparison['avg_daily_revenue_1']:,.2f}"
+        )
+
+        p2.metric(
+            "Recent daily revenue",
+            f"₹{comparison['avg_daily_revenue_2']:,.2f}",
+            (
+                f"{comparison['daily_revenue_change']:+.1f}%"
+                if comparison["daily_revenue_change"] is not None
+                else None
+            )
+        )
+
+        p3.metric(
+            "Recent average order value",
+            f"₹{comparison['aov_2']:,.2f}"
+        )
+
+        st.caption(
+            "The comparison uses average daily revenue to account "
+            "for differences in the length of each period."
+        )
+
+        with st.expander("View menu-level period comparison"):
+            st.dataframe(
+                comparison["menu_comparison"],
+                use_container_width=True,
+                hide_index=True
+            )
+
+    else:
+        st.info(
+            "At least two distinct sales dates are needed "
+            "for period comparison."
+        )
+
+    # SALES TREND HIGHLIGHTS
+    st.markdown("### 📅 Sales trend highlights")
+
     if trends.get("best_day") is not None:
-        st.subheader("Sales trend highlights")
-        x,y = st.columns(2)
-        x.metric("Best sales day", str(trends["best_day"]["Date"]), f"₹{trends['best_day']['Revenue']:,.2f}")
-        y.metric("Lowest sales day", str(trends["worst_day"]["Date"]), f"₹{trends['worst_day']['Revenue']:,.2f}")
-        st.write(f"Average weekday revenue: ₹{trends['weekday_avg']:,.2f}")
-        st.write(f"Average weekend revenue: ₹{trends['weekend_avg']:,.2f}")
+
+        t1, t2 = st.columns(2)
+
+        with t1:
+            with st.container(border=True):
+                st.markdown("#### 🏆 Best sales day")
+                st.subheader(
+                    pd.to_datetime(
+                        trends["best_day"]["Date"]
+                    ).strftime("%d %B %Y")
+                )
+                st.metric(
+                    "Revenue",
+                    f"₹{trends['best_day']['Revenue']:,.2f}"
+                )
+
+        with t2:
+            with st.container(border=True):
+                st.markdown("#### 📉 Lowest sales day")
+                st.subheader(
+                    pd.to_datetime(
+                        trends["worst_day"]["Date"]
+                    ).strftime("%d %B %Y")
+                )
+                st.metric(
+                    "Revenue",
+                    f"₹{trends['worst_day']['Revenue']:,.2f}"
+                )
+
+        st.markdown("#### Weekday vs weekend")
+
+        w1, w2 = st.columns(2)
+
+        w1.metric(
+            "Average weekday revenue",
+            f"₹{trends['weekday_avg']:,.2f}"
+        )
+
+        w2.metric(
+            "Average weekend revenue",
+            f"₹{trends['weekend_avg']:,.2f}"
+        )
+
+    else:
+        st.info("More sales records are needed to identify trends.")
 
 elif page == "Menu Intelligence":
     st.title("Menu Intelligence")
