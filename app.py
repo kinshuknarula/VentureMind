@@ -403,9 +403,98 @@ if page == "Home":
             st.markdown("### ⚡ Business Pulse")
             st.caption("A deeper look at your business performance.")
 
-            # DATA HEALTH
-            st.markdown("#### 🛡️ Data health")
+    # DATA HEALTH
+st.markdown("#### 🛡️ Data health")
 
+st.metric(
+    "Data quality score",
+    f"{quality['score']:.1f}%",
+    quality["status"]
+)
+
+st.progress(quality["score"] / 100)
+
+health_col1, health_col2 = st.columns(2)
+
+health_col1.metric(
+    "Valid records",
+    f"{quality['valid_rows']:,}"
+)
+
+health_col2.metric(
+    "Removed records",
+    f"{quality['removed_rows']:,}"
+)
+
+st.divider()
+
+# MENU PERFORMANCE
+st.markdown("#### 🏆 Menu performance")
+
+if not products.empty:
+    revenue_leader = products.iloc[0]
+    best_units = products.sort_values(
+        "Quantity_Sold", ascending=False
+    ).iloc[0]
+
+    st.write("**Top revenue-generating item**")
+    st.subheader(str(revenue_leader["item"]))
+    st.write(f"₹{revenue_leader['Revenue']:,.2f} revenue")
+
+    st.write("**Most popular item**")
+    st.subheader(str(best_units["item"]))
+    st.write(f"{best_units['Quantity_Sold']:,.0f} units sold")
+else:
+    st.info("No menu performance data available.")
+
+st.divider()
+
+# SALES TRENDS
+st.markdown("#### 📈 Sales trends")
+
+if trends.get("best_day") is not None:
+    best_day = trends["best_day"]
+    worst_day = trends["worst_day"]
+
+    st.write("**Strongest sales day**")
+    st.write(
+        f"{pd.to_datetime(best_day['Date']).strftime('%d %b %Y')} "
+        f"— ₹{best_day['Revenue']:,.2f}"
+    )
+
+    st.write("**Lowest sales day**")
+    st.write(
+        f"{pd.to_datetime(worst_day['Date']).strftime('%d %b %Y')} "
+        f"— ₹{worst_day['Revenue']:,.2f}"
+    )
+
+    trend_col1, trend_col2 = st.columns(2)
+    trend_col1.metric("Weekday average", f"₹{trends['weekday_avg']:,.2f}")
+    trend_col2.metric("Weekend average", f"₹{trends['weekend_avg']:,.2f}")
+else:
+    st.info("More sales dates are needed for trend insights.")
+
+st.divider()
+
+# PROFITABILITY
+st.markdown("#### 💰 Profitability")
+
+if profit["available"]:
+    profit_col1, profit_col2 = st.columns(2)
+
+    profit_col1.metric(
+        "Gross profit", f"₹{profit['gross_profit']:,.2f}"
+    )
+    profit_col2.metric(
+        "Gross margin", f"{profit['margin']:.1f}%"
+    )
+
+    st.caption("Based on supplied ingredient costs only.")
+else:
+    st.info(
+        "Upload ingredient-cost data to unlock "
+        "gross profit and margin insights."
+    )
            
     # QUICK INSIGHTS
     st.markdown("")
