@@ -1686,6 +1686,46 @@ elif page == "Data Quality":
         # VISUAL BREAKDOWN
         st.markdown("#### Validation breakdown")
 
+        flagged_findings = findings_df[
+            findings_df["Issues found"] > 0
+        ].copy()
+
+        if flagged_findings.empty:
+            st.success(
+                "All validation checks passed. No issues were identified."
+            )
+
+        else:
+            flagged_findings = flagged_findings.sort_values(
+                "Issues found", ascending=True
+            )
+
+            fig = px.bar(
+                flagged_findings,
+                x="Issues found",
+                y="Validation check",
+                orientation="h",
+                text="Issues found",
+                title="Issues identified by validation check"
+            )
+
+            fig.update_layout(
+                template="plotly_dark",
+                height=max(300, len(flagged_findings) * 65),
+                xaxis_title="Number of issues",
+                yaxis_title="",
+                showlegend=False,
+                margin=dict(l=10, r=25, t=55, b=10)
+            )
+
+            fig.update_traces(
+                textposition="outside",
+                cliponaxis=False
+            )
+
+            st.plotly_chart(fig, use_container_width=True)
+
+
         fig = px.bar(
             findings_df,
             x="Validation check",
