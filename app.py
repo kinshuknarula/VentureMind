@@ -9,6 +9,22 @@ from decisions import build_findings, run_simulator
 from ai_engine import answer_business_question
 
 st.set_page_config(page_title="VENTUREMIND", page_icon="📊", layout="wide")
+from pathlib import Path
+
+logo_path = Path(__file__).parent / "venturemind_logo.png"
+
+col1, col2 = st.columns([0.12, 0.88], vertical_alignment="center")
+
+with col1:
+    if logo_path.exists():
+        st.image(str(logo_path), width=65)
+
+with col2:
+    st.markdown(
+        '<div class="vm-brand">VENTUREMIND</div>',
+        unsafe_allow_html=True
+    )
+    st.caption("Made by Kinshuk Narula | Grade 9")
 
 col1, col2 = st.columns([0.12, 0.88], vertical_alignment="center")
 
