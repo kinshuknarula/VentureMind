@@ -320,6 +320,135 @@ if page == "Home":
         </div>
     </div>
     """, unsafe_allow_html=True)
+        # SIMPLE MODE
+    st.markdown("")
+
+    simple_mode = st.toggle(
+        "🌱 Simple Mode — Easy-to-understand business insights",
+        key="simple_mode",
+        help="Switch to a simpler view designed for business owners who want clear, straightforward insights."
+    )
+
+    if simple_mode:
+
+        st.markdown("""
+        <div class="vm-panel">
+            <h3>Welcome to your business overview!</h3>
+            <p>
+                Here is a simple explanation of how your business
+                is performing, without complicated analytics.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.markdown("### Your business in simple numbers")
+
+        a, b, c = st.columns(3)
+
+        with a:
+            st.metric("💰 Money earned", f"₹{metrics['revenue']:,.0f}")
+
+        with b:
+            st.metric("🧾 Orders received", f"{metrics['orders']:,}")
+
+        with c:
+            st.metric("📦 Items sold", f"{metrics['items']:,.0f}")
+
+        st.divider()
+
+        # SIMPLE BUSINESS EXPLANATION
+        st.markdown("### 💡 What does this mean?")
+
+        st.info(
+            f"Your business generated ₹{metrics['revenue']:,.0f} "
+            f"in sales across {metrics['orders']:,} orders. "
+            f"On average, each order was worth ₹{metrics['aov']:,.0f}."
+        )
+
+        # MENU INSIGHT
+        st.markdown("### 🍽️ Your most popular product")
+
+        if not products.empty:
+            best_item = products.sort_values(
+                "Quantity_Sold", ascending=False
+            ).iloc[0]
+
+            st.success(
+                f"**{best_item['item']}** is your bestseller, "
+                f"with {best_item['Quantity_Sold']:,.0f} units sold."
+            )
+        else:
+            st.info("Upload sales records to discover your bestsellers.")
+
+        # DATA HEALTH
+        st.markdown("### 🛡️ Is your data reliable?")
+
+        st.metric(
+            "Data quality",
+            f"{quality['score']:.1f}%",
+            quality["status"]
+        )
+
+        st.progress(max(0, min(1, quality["score"] / 100)))
+
+        st.caption(
+            f"{quality['valid_rows']:,} valid records were retained "
+            f"and {quality['removed_rows']:,} records were removed "
+            f"during data cleaning."
+        )
+
+        # PROFITABILITY
+        st.markdown("### 💰 Are you making a gross profit?")
+
+        if profit["available"]:
+            st.success(
+                f"Your estimated gross profit is "
+                f"₹{profit['gross_profit']:,.0f}, with a gross margin "
+                f"of {profit['margin']:.1f}%."
+            )
+            st.caption(
+                "This calculation uses supplied ingredient costs only. "
+                "It does not include rent, salaries, taxes or other expenses."
+            )
+        else:
+            st.info(
+                "We need your ingredient-cost information to calculate "
+                "gross profit. Your sales revenue alone cannot tell us "
+                "how much money your business keeps."
+            )
+
+        st.divider()
+
+        # SIMPLE NEXT STEPS
+        st.markdown("### 🚀 What would you like to do next?")
+
+        simple_col1, simple_col2 = st.columns(2)
+
+        with simple_col1:
+            if st.button("📊 Understand my sales", use_container_width=True):
+                st.session_state.active_page = "Sales Analytics"
+                st.rerun()
+
+            if st.button("🍽️ Improve my menu", use_container_width=True):
+                st.session_state.active_page = "Menu Intelligence"
+                st.rerun()
+
+        with simple_col2:
+            if st.button("🧠 Get business recommendations", use_container_width=True):
+                st.session_state.active_page = "Decision Centre"
+                st.rerun()
+
+            if st.button("✨ Ask the AI Analyst", use_container_width=True):
+                st.session_state.active_page = "AI Analyst"
+                st.rerun()
+
+        st.caption(
+            "Simple Mode uses the same verified sales data as the main "
+            "VENTUREMIND dashboard. It simplifies the presentation, "
+            "not the underlying calculations."
+        )
+
+        st.stop()
 
     # BUSINESS METRICS
     st.markdown("### Your business overview")
