@@ -167,6 +167,7 @@ h1, h2, h3 {
 
 PAGES = [
     ("Home", "🏠"),
+    ("Business Health Report", "📄"),
     ("Sales Analytics", "📈"),
     ("Menu Intelligence", "🍽️"),
     ("Profitability", "💰"),
