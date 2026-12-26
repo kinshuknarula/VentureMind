@@ -10,7 +10,12 @@ from ai_engine import answer_business_question
 
 st.set_page_config(page_title="VENTUREMIND", page_icon="📊", layout="wide")
 
-st.image("venturemind_logo.png", width=45)
+from pathlib import Path
+
+logo_path = Path(__file__).parent / "venturemind_logo.png"
+
+if logo_path.exists():
+    st.image(str(logo_path), width=65)
 st.caption("VENTUREMIND · Made by Kinshuk Narula | Grade 9")
 st.markdown("""
 <style>
