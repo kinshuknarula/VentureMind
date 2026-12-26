@@ -1595,24 +1595,199 @@ elif page == "Decision Simulator":
         )
 
 
+
 elif page == "Data Quality":
-    st.title("Data Quality")
-    st.caption("Validation and cleaning report for the uploaded sales file.")
-    a,b,c = st.columns(3)
-    a.metric("Quality score", f"{quality['score']:.1f}%")
-    b.metric("Valid rows", f"{quality['valid_rows']:,}")
-    c.metric("Removed rows", f"{quality['removed_rows']:,}")
-    st.progress(quality["score"] / 100)
-    st.write(f"**Status:** {quality['status']}")
-    st.subheader("Validation findings")
-    for label, count in quality["findings"].items():
-        if count == 0:
-            st.success(f"{label}: none found")
+
+    import plotly.express as px
+    import pandas as pd
+
+    # HEADER
+    st.markdown("""
+    <div class="vm-hero">
+        <div class="vm-hero-kicker">VENTUREMIND · DATA TRUST CENTRE</div>
+        <div class="vm-hero-title">Trust your business data.</div>
+        <div class="vm-hero-subtitle">
+            Every useful business decision starts with reliable data.
+            Explore how your uploaded records performed during validation.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    score = float(quality["score"])
+    valid_rows = int(quality["valid_rows"])
+    removed_rows = int(quality["removed_rows"])
+    total_rows = int(quality["total_rows"])
+    findings_data = quality["findings"]
+
+    # DATA HEALTH OVERVIEW
+    st.subheader("01 · Data health overview")
+
+    left, right = st.columns([1, 2])
+
+    with left:
+        st.metric("Overall quality score", f"{score:.1f}%")
+        st.progress(max(0.0, min(score / 100, 1.0)))
+
+        if score >= 95:
+            st.success("Excellent data quality")
+        elif score >= 80:
+            st.info("Good data quality")
         else:
-            st.warning(f"{label}: {count:,} found")
-    st.subheader("Cleaning summary")
-    st.write(f"VENTUREMIND retained {quality['valid_rows']} of {quality['total_rows']} uploaded records.")
-    st.caption("Rows removed may have more than one issue, so issue counts should not be added together.")
+            st.warning("Data quality needs attention")
+
+    with right:
+        a, b = st.columns(2)
+
+        a.metric("Valid records", f"{valid_rows:,}")
+        b.metric("Removed records", f"{removed_rows:,}")
+
+        st.metric("Total uploaded records", f"{total_rows:,}")
+
+    st.divider()
+
+    # VALIDATION FINDINGS
+    st.subheader("02 · Validation findings")
+
+    finding_rows = []
+
+    for label, count in findings_data.items():
+        finding_rows.append({
+            "Validation check": str(label),
+            "Issues found": int(count),
+            "Status": "Passed" if int(count) == 0 else "Needs attention"
+        })
+
+    findings_df = pd.DataFrame(finding_rows)
+
+    if not findings_df.empty:
+
+        passed = int((findings_df["Issues found"] == 0).sum())
+        flagged = len(findings_df) - passed
+
+        a, b = st.columns(2)
+
+        a.metric("Checks passed", passed)
+        b.metric("Checks with findings", flagged)
+
+        with st.expander("Explore individual validation checks", expanded=True):
+
+            for _, row in findings_df.iterrows():
+
+                if row["Issues found"] == 0:
+                    st.success(
+                        f"✓ {row['Validation check']}: No issues found"
+                    )
+                else:
+                    st.warning(
+                        f"⚠ {row['Validation check']}: "
+                        f"{row['Issues found']:,} issue(s) found"
+                    )
+
+        # VISUAL BREAKDOWN
+        st.markdown("#### Validation breakdown")
+
+        fig = px.bar(
+            findings_df,
+            x="Validation check",
+            y="Issues found",
+            color="Status",
+            text="Issues found",
+            title="Issues identified across validation checks"
+        )
+
+        fig.update_layout(
+            template="plotly_dark",
+            height=380,
+            xaxis_title="",
+            yaxis_title="Number of issues",
+            margin=dict(l=10, r=10, t=55, b=10)
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+
+    else:
+        st.info("No validation findings are available.")
+
+    st.divider()
+
+    # CLEANING SUMMARY
+    st.subheader("03 · Data cleaning summary")
+
+    retained_percentage = (
+        valid_rows / total_rows * 100
+        if total_rows > 0 else 0
+    )
+
+    removed_percentage = (
+        removed_rows / total_rows * 100
+        if total_rows > 0 else 0
+    )
+
+    a, b = st.columns(2)
+
+    a.metric("Records retained", f"{retained_percentage:.1f}%")
+    b.metric("Records removed", f"{removed_percentage:.1f}%")
+
+    cleaning_chart = pd.DataFrame({
+        "Record type": ["Retained", "Removed"],
+        "Records": [valid_rows, removed_rows]
+    })
+
+    cleaning_fig = px.pie(
+        cleaning_chart,
+        names="Record type",
+        values="Records",
+        hole=0.65,
+        title="Uploaded record distribution"
+    )
+
+    cleaning_fig.update_layout(
+        template="plotly_dark",
+        height=350,
+        margin=dict(l=10, r=10, t=55, b=10)
+    )
+
+    st.plotly_chart(cleaning_fig, use_container_width=True)
+
+    st.info(
+        f"VENTUREMIND retained {valid_rows:,} of "
+        f"{total_rows:,} uploaded records and removed "
+        f"{removed_rows:,} records during data cleaning."
+    )
+
+    st.divider()
+
+    # RELIABILITY REPORT
+    st.subheader("04 · Data reliability report")
+
+    if score >= 95:
+        reliability = "High"
+        explanation = (
+            "The uploaded dataset achieved a high validation score. "
+            "The checks performed found relatively few data-quality issues."
+        )
+    elif score >= 80:
+        reliability = "Moderate"
+        explanation = (
+            "The dataset is usable, but some validation findings deserve "
+            "review before relying on every analysis."
+        )
+    else:
+        reliability = "Needs review"
+        explanation = (
+            "Several data-quality issues were identified. Review the "
+            "validation findings before relying heavily on the results."
+        )
+
+    st.markdown(f"### {reliability} data reliability")
+    st.write(explanation)
+
+    st.caption(
+        "Important: A quality score measures the checks implemented by "
+        "VENTUREMIND. It does not guarantee that uploaded business records "
+        "are complete, accurate or representative of actual transactions. "
+        "Issue counts may overlap when a record has multiple problems."
+    )
 
 elif page == "AI Analyst":
     st.title("AI Business Analyst")
