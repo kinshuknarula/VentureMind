@@ -1324,34 +1324,276 @@ elif page == "Decision Centre":
         )
 
 
+
 elif page == "Decision Simulator":
-    st.title("Decision Simulator")
-    st.caption("Explore hypothetical changes. Results are estimates, not predictions.")
+
+    import plotly.express as px
+    import pandas as pd
+
+    # HEADER
+    st.markdown("""
+    <div class="vm-hero">
+        <div class="vm-hero-kicker">VENTUREMIND · SCENARIO LAB</div>
+        <div class="vm-hero-title">What if you changed the game?</div>
+        <div class="vm-hero-subtitle">
+            Experiment with pricing, sales volume and ingredient costs.
+            See how hypothetical decisions could affect your business.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.caption("All results are estimates based on your uploaded sales data, not predictions.")
+
     item_names = products["item"].astype(str).tolist()
+
     if not item_names:
-        st.info("No menu items available.")
+        st.info("No menu items available. Upload a sales report first.")
+
     else:
-        selected = st.selectbox("Choose a menu item", item_names)
-        selected_row = products[products["item"].astype(str) == selected].iloc[0]
-        price_change = st.slider("Hypothetical price change", -30, 50, 5, 1, format="%d%%")
-        volume_change = st.slider("Hypothetical unit-volume change", -50, 100, 0, 1, format="%d%%")
-        cost_change = st.slider("Hypothetical unit-cost change", -30, 50, 0, 1, format="%d%%")
-        current_cost = None
-        if profit["available"] and not profit["products"].empty:
-            match = profit["products"][profit["products"]["item"].astype(str) == selected]
-            if not match.empty:
-                current_cost = float(match.iloc[0]["Ingredient_Cost"]) / max(float(match.iloc[0]["Quantity_Sold"]), 1)
-        result = run_simulator(
-            float(selected_row["Revenue"]), float(selected_row["Quantity_Sold"]),
-            price_change, volume_change, cost_change, current_cost
+
+        # ITEM SELECTION
+        st.subheader("01 · Choose your scenario")
+
+        selected = st.selectbox(
+            "Select a menu item to simulate",
+            item_names,
+            key="sim_selected_item"
         )
-        a,b,c = st.columns(3)
-        a.metric("Estimated revenue", f"₹{result['revenue']:,.2f}", f"{result['revenue_change']:+.1f}%")
-        b.metric("Estimated gross profit", "Unavailable" if result["gross_profit"] is None else f"₹{result['gross_profit']:,.2f}")
-        c.metric("Estimated units", f"{result['units']:,.1f}")
+
+        selected_row = products[
+            products["item"].astype(str) == selected
+        ].iloc[0]
+
+        current_revenue = float(selected_row["Revenue"])
+        current_units = float(selected_row["Quantity_Sold"])
+
+        current_price = (
+            current_revenue / current_units
+            if current_units else 0
+        )
+
+        # COST LOOKUP
+        current_cost = None
+
+        if profit["available"] and not profit["products"].empty:
+
+            match = profit["products"][
+                profit["products"]["item"].astype(str) == selected
+            ]
+
+            if not match.empty:
+                current_cost = (
+                    float(match.iloc[0]["Ingredient_Cost"])
+                    / max(float(match.iloc[0]["Quantity_Sold"]), 1)
+                )
+
+        st.divider()
+
+        # SCENARIO CONTROLS
+        st.subheader("02 · Adjust your business variables")
+
+        left, right = st.columns(2)
+
+        with left:
+
+            st.markdown("#### 💰 Pricing strategy")
+
+            price_change = st.slider(
+                "Price adjustment",
+                -30, 50, 5, 1,
+                format="%d%%",
+                key="sim_price"
+            )
+
+            st.caption(
+                f"Estimated new selling price: "
+                f"₹{current_price * (1 + price_change / 100):,.2f}"
+            )
+
+            st.markdown("#### 📈 Sales volume")
+
+            volume_change = st.slider(
+                "Unit-volume adjustment",
+                -50, 100, 0, 1,
+                format="%d%%",
+                key="sim_volume"
+            )
+
+        with right:
+
+            st.markdown("#### 🧾 Ingredient costs")
+
+            cost_change = st.slider(
+                "Unit-cost adjustment",
+                -30, 50, 0, 1,
+                format="%d%%",
+                key="sim_cost"
+            )
+
+            if current_cost is None:
+                st.info(
+                    "Upload matching ingredient costs to simulate gross profit."
+                )
+            else:
+                st.caption(
+                    f"Current estimated unit ingredient cost: "
+                    f"₹{current_cost:,.2f}"
+                )
+
+            st.markdown("#### ⚡ Quick scenarios")
+
+            preset = st.selectbox(
+                "Choose a starting scenario",
+                [
+                    "Custom scenario",
+                    "Price increase",
+                    "Sales growth",
+                    "Cost reduction",
+                    "Combined improvement"
+                ],
+                key="sim_preset"
+            )
+
+            presets = {
+                "Price increase": (10, 0, 0),
+                "Sales growth": (0, 20, 0),
+                "Cost reduction": (0, 0, -10),
+                "Combined improvement": (5, 15, -5)
+            }
+
+            if preset != "Custom scenario":
+
+                if st.button(
+                    "Apply scenario",
+                    use_container_width=True
+                ):
+                    p, v, c = presets[preset]
+
+                    st.session_state.sim_price = p
+                    st.session_state.sim_volume = v
+                    st.session_state.sim_cost = c
+
+                    st.rerun()
+
+        st.divider()
+
+        # RUN SIMULATION
+        result = run_simulator(
+            current_revenue,
+            current_units,
+            price_change,
+            volume_change,
+            cost_change,
+            current_cost
+        )
+
+        # RESULTS
+        st.subheader("03 · Simulation results")
+
+        a, b, c = st.columns(3)
+
+        a.metric(
+            "Estimated revenue",
+            f"₹{result['revenue']:,.2f}",
+            f"{result['revenue_change']:+.1f}%"
+        )
+
+        b.metric(
+            "Estimated gross profit",
+            "Unavailable" if result["gross_profit"] is None
+            else f"₹{result['gross_profit']:,.2f}"
+        )
+
+        c.metric(
+            "Estimated units",
+            f"{result['units']:,.1f}"
+        )
+
+        # BEFORE VS AFTER
+        st.markdown("#### Before vs. simulated scenario")
+
+        comparison = pd.DataFrame({
+            "Scenario": ["Current", "Simulated"],
+            "Revenue": [current_revenue, result["revenue"]],
+            "Units": [current_units, result["units"]]
+        })
+
+        comparison_long = comparison.melt(
+            id_vars="Scenario",
+            var_name="Metric",
+            value_name="Value"
+        )
+
+        fig = px.bar(
+            comparison_long,
+            x="Metric",
+            y="Value",
+            color="Scenario",
+            barmode="group",
+            text_auto=".2s",
+            title="Current performance vs. simulated performance"
+        )
+
+        fig.update_layout(
+            template="plotly_dark",
+            height=380,
+            margin=dict(l=10, r=10, t=55, b=10)
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+
+        # IMPACT SUMMARY
+        st.markdown("#### Scenario impact")
+
+        revenue_difference = result["revenue"] - current_revenue
+        units_difference = result["units"] - current_units
+
+        x, y = st.columns(2)
+
+        x.metric(
+            "Revenue difference",
+            f"₹{revenue_difference:+,.2f}"
+        )
+
+        y.metric(
+            "Unit difference",
+            f"{units_difference:+,.1f}"
+        )
+
+        # INTERPRETATION
+        st.subheader("04 · Understand the outcome")
+
+        if revenue_difference > 0:
+            st.success(
+                "The simulated scenario produces higher estimated revenue "
+                "than the current baseline."
+            )
+        elif revenue_difference < 0:
+            st.warning(
+                "The simulated scenario produces lower estimated revenue "
+                "than the current baseline."
+            )
+        else:
+            st.info(
+                "The simulated scenario produces the same estimated revenue "
+                "as the current baseline."
+            )
+
+        st.write("**Simulation assumptions**")
         st.write(result["assumptions"])
+
         if current_cost is None:
-            st.info("Gross-profit simulation requires a matching ingredient-cost record.")
+            st.info(
+                "Gross-profit simulation requires a matching ingredient-cost record."
+            )
+
+        st.caption(
+            "This simulator assumes the selected percentage changes apply "
+            "to the selected item. It does not model customer price sensitivity, "
+            "competitor reactions, capacity constraints or changes in demand "
+            "caused by pricing. Results are hypothetical, not forecasts."
+        )
+
 
 elif page == "Data Quality":
     st.title("Data Quality")
