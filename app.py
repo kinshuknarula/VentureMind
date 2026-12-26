@@ -14,17 +14,18 @@ from pathlib import Path
 logo_path = Path(__file__).parent / "venturemind_logo.png"
 
 
-col1, col2 = st.columns([0.12, 0.88], vertical_alignment="center")
+col1, col2 = st.columns([0.15, 0.85], vertical_alignment="center")
 
 with col1:
-    st.image(str(logo_path), width=65)
+    if logo_path.exists():
+        st.image(str(logo_path), width=55)
 
 with col2:
     st.markdown(
-        '<div class="vm-brand">VENTUREMIND</div>',
+        '<div style="font-size:28px;font-weight:800;">VENTUREMIND</div>',
         unsafe_allow_html=True
     )
-    st.caption("Made by Kinshuk Narula | Grade 9")
+    st.markdown("Made by Kinshuk Narula | Grade 9")
 st.markdown("""
 <style>
 :root {
