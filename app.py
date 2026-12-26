@@ -905,14 +905,14 @@ elif page == "Menu Intelligence":
                 "to unlock item-level gross profit insights."
             )
 
-        elif profit["products"].empty:
+        elif profit_products.empty:
             st.warning(
                 "No sales items matched the supplied cost data. "
                 "Check that item names match in both files."
             )
 
         else:
-            profit_items = profit["products"].copy()
+            profit_items = profit_products.copy()
             profit_leader = profit_items.sort_values(
                 "Gross_Profit",
                 ascending=False
