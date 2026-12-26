@@ -735,34 +735,223 @@ elif page == "Sales Analytics":
             st.info("More sales dates are needed for trend insights.")
 
 
+
 elif page == "Menu Intelligence":
     st.title("Menu Intelligence")
-    st.caption("Identify revenue leaders, bestsellers and items worth reviewing.")
+    st.caption("Understand what sells, what earns revenue and which menu items deserve attention.")
+
     if products.empty:
         st.info("No menu items are available.")
     else:
-        best_units = products.sort_values("Quantity_Sold", ascending=False).iloc[0]
-        revenue_leader = products.iloc[0]
-        low_units = products.sort_values("Quantity_Sold").iloc[0]
-        a,b,c = st.columns(3)
-        a.metric("Most units sold", best_units["item"], f"{best_units['Quantity_Sold']:,.0f} units")
-        b.metric("Revenue leader", revenue_leader["item"], f"₹{revenue_leader['Revenue']:,.2f}")
-        c.metric("Lowest units sold", low_units["item"], f"{low_units['Quantity_Sold']:,.0f} units")
+        # PREPARE MENU DATA
+        menu = products.copy().sort_values("Revenue", ascending=False)
+        best_units = menu.loc[menu["Quantity_Sold"].idxmax()]
+        revenue_leader = menu.iloc[0]
+        low_units = menu.loc[menu["Quantity_Sold"].idxmin()]
+
+        total_menu_revenue = menu["Revenue"].sum()
+        top_three_share = (
+            menu.head(3)["Revenue"].sum() / total_menu_revenue * 100
+            if total_menu_revenue else 0
+        )
+
+        # HEADER METRICS
+        st.markdown("### 🏆 Menu Leaders")
+
+        a, b, c = st.columns(3)
+
+        a.metric(
+            "Bestseller",
+            str(best_units["item"]),
+            f"{best_units['Quantity_Sold']:,.0f} units sold"
+        )
+
+        b.metric(
+            "Revenue leader",
+            str(revenue_leader["item"]),
+            f"₹{revenue_leader['Revenue']:,.2f}"
+        )
+
+        c.metric(
+            "Lowest sales volume",
+            str(low_units["item"]),
+            f"{low_units['Quantity_Sold']:,.0f} units sold"
+        )
+
+        st.divider()
+
+        # REVENUE BREAKDOWN
+        st.markdown("### 📊 Menu Revenue Breakdown")
+        st.caption("See which items contribute most to your recorded sales.")
+
         import plotly.express as px
-        st.plotly_chart(px.bar(products.head(10), x="item", y="Revenue", title="Top items by revenue"), use_container_width=True)
-        st.subheader("Menu performance table")
-        st.dataframe(products, use_container_width=True)
-        avg_q = products["Quantity_Sold"].mean()
-        avg_r = products["Revenue"].mean()
-        low = products[products["Quantity_Sold"] < avg_q * .5]
-        high_rev_low_vol = products[(products["Revenue"] > avg_r) & (products["Quantity_Sold"] < avg_q)]
-        if low.empty:
-            st.success("No items fall below the low-volume review threshold.")
+
+        revenue_chart = px.bar(
+            menu.head(10).sort_values("Revenue", ascending=True),
+            x="Revenue",
+            y="item",
+            orientation="h",
+            text_auto=".2s",
+            labels={
+                "Revenue": "Revenue (₹)",
+                "item": "Menu item"
+            }
+        )
+
+        revenue_chart.update_layout(
+            template="plotly_dark",
+            showlegend=False,
+            yaxis_title="",
+            xaxis_title="Revenue (₹)"
+        )
+
+        st.plotly_chart(
+            revenue_chart,
+            use_container_width=True
+        )
+
+        st.caption(
+            f"Your top three menu items contribute "
+            f"{top_three_share:.1f}% of total menu revenue."
+        )
+
+        st.divider()
+
+        # PERFORMANCE MATRIX
+        st.markdown("### 🔎 Menu Performance Matrix")
+        st.caption(
+            "Compare sales volume with revenue. "
+            "Each point represents one menu item."
+        )
+
+        matrix = px.scatter(
+            menu,
+            x="Quantity_Sold",
+            y="Revenue",
+            hover_name="item",
+            size="Revenue",
+            labels={
+                "Quantity_Sold": "Units sold",
+                "Revenue": "Revenue (₹)"
+            }
+        )
+
+        matrix.update_layout(
+            template="plotly_dark",
+            xaxis_title="Units sold",
+            yaxis_title="Revenue (₹)"
+        )
+
+        st.plotly_chart(
+            matrix,
+            use_container_width=True
+        )
+
+        st.divider()
+
+        # ITEMS TO REVIEW
+        st.markdown("### ⚠️ Items Worth Reviewing")
+        st.caption(
+            "These are signals for investigation, not automatic instructions "
+            "to remove an item."
+        )
+
+        avg_q = menu["Quantity_Sold"].mean()
+        avg_r = menu["Revenue"].mean()
+
+        low_volume = menu[
+            menu["Quantity_Sold"] < avg_q * 0.5
+        ]
+
+        high_revenue_low_volume = menu[
+            (menu["Revenue"] > avg_r) &
+            (menu["Quantity_Sold"] < avg_q)
+        ]
+
+        left, right = st.columns(2)
+
+        with left:
+            st.markdown("**Lower-volume items**")
+
+            if low_volume.empty:
+                st.success("No items fall below the current low-volume threshold.")
+            else:
+                for _, item in low_volume.iterrows():
+                    st.warning(
+                        f"{item['item']} — "
+                        f"{item['Quantity_Sold']:,.0f} units sold"
+                    )
+
+        with right:
+            st.markdown("**High revenue, below-average volume**")
+
+            if high_revenue_low_volume.empty:
+                st.info("No items currently match this pattern.")
+            else:
+                for _, item in high_revenue_low_volume.iterrows():
+                    st.info(
+                        f"{item['item']} — "
+                        f"₹{item['Revenue']:,.2f} revenue"
+                    )
+
+        st.divider()
+
+        # PROFITABILITY INSIGHT
+        st.markdown("### 💰 Menu Profitability")
+
+        if not profit["available"]:
+            st.info(
+                "Upload a cost CSV containing item and unit_cost "
+                "to unlock item-level gross profit insights."
+            )
+
+        elif profit["products"].empty:
+            st.warning(
+                "No sales items matched the supplied cost data. "
+                "Check that item names match in both files."
+            )
+
         else:
-            st.warning("Items with comparatively low sales volume: " + ", ".join(low["item"].astype(str)))
-        if not high_rev_low_vol.empty:
-            st.info("High-revenue, below-average-volume items: " + ", ".join(high_rev_low_vol["item"].astype(str)))
-        st.caption("Sales volume alone does not establish whether an item is profitable.")
+            profit_items = profit["products"].copy()
+            profit_leader = profit_items.sort_values(
+                "Gross_Profit",
+                ascending=False
+            ).iloc[0]
+
+            p1, p2 = st.columns(2)
+
+            p1.metric(
+                "Highest gross profit",
+                str(profit_leader["item"]),
+                f"₹{profit_leader['Gross_Profit']:,.2f}"
+            )
+
+            p2.metric(
+                "Overall gross margin",
+                f"{profit['margin']:.1f}%"
+            )
+
+            st.caption(
+                "Gross profit uses supplied ingredient costs only. "
+                "It is not net profit and excludes other operating expenses."
+            )
+
+        st.divider()
+
+        # FULL MENU TABLE
+        st.markdown("### 📋 Complete Menu Performance")
+
+        st.dataframe(
+            menu,
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.caption(
+            "All insights are based on the uploaded sales period. "
+            "Low sales volume alone does not prove that an item is unprofitable."
+        )
+
 
 elif page == "Profitability":
     st.title("Profitability")
