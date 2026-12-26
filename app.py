@@ -1145,9 +1145,22 @@ elif page == "Profitability":
         )
 
 
+
 elif page == "Decision Centre":
-    st.title("Your Decision Centre")
-    st.caption("The key opportunities VENTUREMIND found in your data.")
+
+    import plotly.express as px
+
+    # PAGE HEADER
+    st.markdown("""
+    <div class="vm-hero">
+        <div class="vm-hero-kicker">VENTUREMIND · DECISION INTELLIGENCE</div>
+        <div class="vm-hero-title">Your next move starts here.</div>
+        <div class="vm-hero-subtitle">
+            Turn business performance into clear, evidence-backed decisions.
+            Explore your opportunities, understand risks and prioritise action.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
     findings = build_findings(df, products, profit, daily)
 
@@ -1155,31 +1168,161 @@ elif page == "Decision Centre":
         st.info("More sales records are needed to generate useful findings.")
 
     else:
-        st.markdown("### Your business priorities")
 
-        for index, item in enumerate(findings):
+        # PREPARE FINDINGS
+        levels = sorted(set(
+            str(item.get("level", "Unclassified"))
+            for item in findings
+        ))
+
+        # SESSION STATE FOR REVIEW TRACKING
+        if "decision_reviewed" not in st.session_state:
+            st.session_state.decision_reviewed = []
+
+        total = len(findings)
+        reviewed = len(st.session_state.decision_reviewed)
+        remaining = max(total - reviewed, 0)
+
+        # EXECUTIVE BRIEFING
+        st.subheader("Executive briefing")
+
+        a, b, c = st.columns(3)
+
+        a.metric("Insights identified", total)
+        b.metric("Reviewed", reviewed)
+        c.metric("Awaiting review", remaining)
+
+        st.progress(reviewed / total if total else 0)
+
+        st.divider()
+
+        # PRIORITY FILTER
+        st.subheader("Explore business priorities")
+
+        selected_level = st.selectbox(
+            "Filter by priority",
+            ["All priorities"] + levels
+        )
+
+        filtered_findings = [
+            item for item in findings
+            if selected_level == "All priorities"
+            or str(item.get("level", "Unclassified")) == selected_level
+        ]
+
+        st.caption(
+            f"Showing {len(filtered_findings)} of {total} business findings."
+        )
+
+        # FINDING CARDS
+        for index, item in enumerate(filtered_findings):
+
+            title = str(item.get("title", "Business finding"))
+            level = str(item.get("level", "Unclassified"))
+            evidence = str(item.get("evidence", "No supporting evidence provided."))
+            action = str(item.get("action", "No recommendation provided."))
+            limitation = str(item.get("limitation", "No additional limitation provided."))
+
+            original_index = findings.index(item)
+            review_key = str(original_index)
+            is_reviewed = review_key in st.session_state.decision_reviewed
+
             with st.container(border=True):
-                top_left, top_right = st.columns([5, 1])
 
-                with top_left:
-                    st.markdown(
-                        f"**{item['title']}**"
-                    )
+                left, right = st.columns([5, 1])
 
-                with top_right:
-                    st.caption(item["level"])
+                with left:
+                    st.markdown(f"#### {title}")
 
-                st.write(item["evidence"])
+                with right:
+                    st.markdown(f"**{level}**")
 
-                with st.expander("View recommendation and details"):
-                    st.markdown("**Recommended next step**")
-                    st.write(item["action"])
+                st.write(evidence)
+
+                with st.expander("Explore this finding"):
+
+                    st.markdown("##### Recommended next step")
+                    st.success(action)
+
+                    st.markdown("##### Important limitation")
+                    st.caption(limitation)
 
                     st.divider()
 
-                    st.caption(
-                        "Important limitation: " + item["limitation"]
-                    )
+                    if is_reviewed:
+                        st.success("Marked as reviewed.")
+                    else:
+                        if st.button(
+                            "✓ Mark as reviewed",
+                            key=f"review_{original_index}",
+                            use_container_width=True
+                        ):
+                            st.session_state.decision_reviewed.append(review_key)
+                            st.rerun()
+
+        st.divider()
+
+        # DECISION SPOTLIGHT
+        st.subheader("Decision spotlight")
+        st.caption("Dive deeper into one finding at a time.")
+
+        spotlight_options = [
+            str(i) + " · " + str(item.get("title", "Business finding"))
+            for i, item in enumerate(findings)
+        ]
+
+        selected_spotlight = st.selectbox(
+            "Choose a finding to investigate",
+            range(len(findings)),
+            format_func=lambda i: spotlight_options[i],
+            key="decision_spotlight"
+        )
+
+        spotlight = findings[selected_spotlight]
+
+        st.markdown("### " + str(spotlight.get("title", "Business finding")))
+
+        st.info(
+            str(spotlight.get("evidence", "No supporting evidence provided."))
+        )
+
+        st.markdown("#### Suggested business action")
+        st.success(
+            str(spotlight.get("action", "No recommendation provided."))
+        )
+
+        st.markdown("#### What to keep in mind")
+        st.caption(
+            str(spotlight.get("limitation", "No additional limitation provided."))
+        )
+
+        st.divider()
+
+        # REVIEW SUMMARY
+        st.subheader("Your review progress")
+
+        reviewed = len(st.session_state.decision_reviewed)
+        remaining = max(total - reviewed, 0)
+
+        p1, p2 = st.columns(2)
+
+        p1.metric("Reviewed findings", reviewed)
+        p2.metric("Remaining findings", remaining)
+
+        if remaining == 0:
+            st.success("You've reviewed every finding. Your decision review is complete!")
+        else:
+            st.info(
+                f"You have {remaining} findings left to review."
+            )
+
+        # LIMITATIONS
+        st.caption(
+            "VENTUREMIND recommendations are data-driven decision support, "
+            "not guaranteed outcomes. Review the evidence and limitations "
+            "before making business decisions."
+        )
+
 
 elif page == "Decision Simulator":
     st.title("Decision Simulator")
