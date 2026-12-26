@@ -13,23 +13,39 @@ from pathlib import Path
 
 logo_path = Path(__file__).parent / "venturemind_logo.png"
 
+st.markdown("""
+<style>
+.vm-header {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    width: 100%;
+    overflow: visible;
+}
+.vm-logo img {
+    width: 110px;
+    height: 110px;
+    object-fit: contain;
+}
+.vm-title {
+    font-size: 38px;
+    font-weight: 850;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: visible;
+}
+</style>
+""", unsafe_allow_html=True)
 
-col1, col2 = st.columns([1, 5], vertical_alignment="center")
+left, right = st.columns([1, 5], vertical_alignment="center")
 
-with col1:
+with left:
     if logo_path.exists():
-        st.image(str(logo_path), width=85)
+        st.image(str(logo_path), width=110)
 
-with col2:
+with right:
     st.markdown(
-        """
-        <div style="
-            font-size: 30px;
-            font-weight: 800;
-            line-height: 1.3;
-            white-space: nowrap;
-        ">VENTUREMIND</div>
-        """,
+        '<div class="vm-title">VENTUREMIND</div>',
         unsafe_allow_html=True
     )
     st.caption("Made by Kinshuk Narula | Grade 9")
