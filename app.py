@@ -900,7 +900,7 @@ elif page == "Menu Intelligence":
         # PROFITABILITY INSIGHT
         st.markdown("### 💰 Menu Profitability")
 
-        if cost_file is None:
+        if "unit_cost" not in df.columns:
             st.info(
                 "Upload a cost CSV containing item and unit_cost "
                 "to unlock item-level gross profit insights."
