@@ -896,47 +896,80 @@ elif page == "Menu Intelligence":
 
         st.divider()
 
+       
         # PROFITABILITY INSIGHT
         st.markdown("### 💰 Menu Profitability")
 
-        if not profit["available"]:
+        if cost_file is None:
             st.info(
                 "Upload a cost CSV containing item and unit_cost "
                 "to unlock item-level gross profit insights."
             )
 
-        elif profit_products.empty:
-            st.warning(
-                "No sales items matched the supplied cost data. "
-                "Check that item names match in both files."
-            )
-
         else:
-            profit_items = profit_products.copy()
-            profit_leader = profit_items.sort_values(
-                "Gross_Profit",
-                ascending=False
-            ).iloc[0]
+            analysed_df = df.dropna(subset=["unit_cost"]).copy()
 
-            p1, p2 = st.columns(2)
+            if analysed_df.empty:
+                st.warning(
+                    "No sales items matched the supplied cost data. "
+                    "Check that item names match in both files."
+                )
 
-            p1.metric(
-                "Highest gross profit",
-                str(profit_leader["item"]),
-                f"₹{profit_leader['Gross_Profit']:,.2f}"
-            )
+            else:
+                menu_profit = (
+                    analysed_df.groupby("item")
+                    .agg(
+                        Revenue=("revenue", "sum"),
+                        Ingredient_Cost=("total_cost", "sum"),
+                        Gross_Profit=("gross_profit", "sum"),
+                        Quantity_Sold=("quantity", "sum")
+                    )
+                    .reset_index()
+                )
 
-            p2.metric(
-                "Overall gross margin",
-                f"{profit['margin']:.1f}%"
-            )
+                menu_profit["Profit_Margin_%"] = (
+                    menu_profit["Gross_Profit"]
+                    / menu_profit["Revenue"].replace(0, float("nan"))
+                    * 100
+                )
 
-            st.caption(
-                "Gross profit uses supplied ingredient costs only. "
-                "It is not net profit and excludes other operating expenses."
-            )
+                menu_profit = menu_profit.sort_values(
+                    "Gross_Profit",
+                    ascending=False
+                )
 
-        st.divider()
+                profit_leader = menu_profit.iloc[0]
+
+                overall_margin = (
+                    menu_profit["Gross_Profit"].sum()
+                    / menu_profit["Revenue"].sum() * 100
+                    if menu_profit["Revenue"].sum() else 0
+                )
+
+                p1, p2 = st.columns(2)
+
+                p1.metric(
+                    "Highest gross profit",
+                    str(profit_leader["item"]),
+                    f"₹{profit_leader['Gross_Profit']:,.2f}"
+                )
+
+                p2.metric(
+                    "Overall gross margin",
+                    f"{overall_margin:.1f}%"
+                )
+
+                st.dataframe(
+                    menu_profit,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+                st.caption(
+                    "Gross profit deducts supplied ingredient costs only. "
+                    "It is not net profit and excludes other operating expenses."
+                )
+
 
         # FULL MENU TABLE
         st.markdown("### 📋 Complete Menu Performance")
