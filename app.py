@@ -1960,6 +1960,571 @@ elif page == "Data Quality":
     )
 
 
+elif page == "Business Health Report":
+
+    from io import BytesIO
+    from xml.sax.saxutils import escape
+    from datetime import datetime
+
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_LEFT
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.platypus import (
+        SimpleDocTemplate, Paragraph, Spacer,
+        Table, TableStyle, HRFlowable
+    )
+
+    # REPORT HEADER
+    st.markdown("""
+    <div class="vm-hero">
+        <div class="vm-hero-kicker">VENTUREMIND · BUSINESS INTELLIGENCE</div>
+        <div class="vm-hero-title">Your Business Health Report.</div>
+        <div class="vm-hero-description">
+            A clear, evidence-based summary of your business performance,
+            opportunities and areas worth reviewing.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # BUILD FINDINGS USING EXISTING DECISION ENGINE
+    findings = build_findings(df, products, profit, daily)
+
+    # REPORT PERIOD
+    if not daily.empty:
+        first_date = pd.to_datetime(daily["Date"]).min()
+        last_date = pd.to_datetime(daily["Date"]).max()
+        report_period = (
+            f"{first_date.strftime('%d %b %Y')} – "
+            f"{last_date.strftime('%d %b %Y')}"
+        )
+    else:
+        report_period = "Not available"
+
+    # DERIVE MENU LEADERS
+    if not products.empty:
+        revenue_leader = products.sort_values(
+            "Revenue", ascending=False
+        ).iloc[0]
+
+        bestseller = products.sort_values(
+            "Quantity_Sold", ascending=False
+        ).iloc[0]
+
+        lowest_seller = products.sort_values(
+            "Quantity_Sold", ascending=True
+        ).iloc[0]
+    else:
+        revenue_leader = None
+        bestseller = None
+        lowest_seller = None
+
+    # REPORT OVERVIEW
+    st.markdown("### 01 · Business snapshot")
+    st.caption(f"Sales period: {report_period}")
+
+    a, b, c, d = st.columns(4)
+
+    a.metric("Total revenue", f"₹{metrics['revenue']:,.2f}")
+    b.metric("Orders", f"{metrics['orders']:,}")
+    c.metric("Items sold", f"{metrics['items']:,.0f}")
+    d.metric("Average order", f"₹{metrics['aov']:,.2f}")
+
+    st.divider()
+
+    # SALES HEALTH
+    st.markdown("### 02 · Sales performance")
+
+    if trends.get("best_day") is not None:
+
+        best_day = trends["best_day"]
+        worst_day = trends["worst_day"]
+
+        x, y = st.columns(2)
+
+        x.metric(
+            "Strongest sales day",
+            pd.to_datetime(best_day["Date"]).strftime("%d %b %Y"),
+            f"₹{best_day['Revenue']:,.2f}"
+        )
+
+        y.metric(
+            "Lowest sales day",
+            pd.to_datetime(worst_day["Date"]).strftime("%d %b %Y"),
+            f"₹{worst_day['Revenue']:,.2f}"
+        )
+
+        st.write(
+            f"Average weekday revenue: **₹{trends['weekday_avg']:,.2f}**"
+        )
+
+        st.write(
+            f"Average weekend revenue: **₹{trends['weekend_avg']:,.2f}**"
+        )
+
+    else:
+        st.info("More sales dates are needed to assess sales trends.")
+
+    st.divider()
+
+    # MENU HEALTH
+    st.markdown("### 03 · Menu performance")
+
+    if revenue_leader is not None:
+
+        x, y, z = st.columns(3)
+
+        x.metric(
+            "Revenue leader",
+            str(revenue_leader["item"]),
+            f"₹{revenue_leader['Revenue']:,.2f}"
+        )
+
+        y.metric(
+            "Bestseller",
+            str(bestseller["item"]),
+            f"{bestseller['Quantity_Sold']:,.0f} units"
+        )
+
+        z.metric(
+            "Lowest sales volume",
+            str(lowest_seller["item"]),
+            f"{lowest_seller['Quantity_Sold']:,.0f} units"
+        )
+
+        st.caption(
+            "Low sales volume is a signal to investigate, "
+            "not proof that an item should be removed."
+        )
+
+    else:
+        st.info("Menu insights are unavailable.")
+
+    st.divider()
+
+    # PROFITABILITY
+    st.markdown("### 04 · Profitability")
+
+    if profit["available"]:
+
+        x, y = st.columns(2)
+
+        x.metric(
+            "Estimated gross profit",
+            f"₹{profit['gross_profit']:,.2f}"
+        )
+
+        y.metric(
+            "Gross margin",
+            f"{profit['margin']:.1f}%"
+        )
+
+        st.caption(
+            "Based on supplied ingredient costs only. "
+            "This is not net profit and excludes other operating expenses."
+        )
+
+    else:
+        st.info(
+            "Profitability cannot be calculated because matching "
+            "ingredient-cost data has not been supplied."
+        )
+
+    st.divider()
+
+    # DATA RELIABILITY
+    st.markdown("### 05 · Data reliability")
+
+    x, y, z = st.columns(3)
+
+    x.metric("Quality score", f"{quality['score']:.1f}%")
+    y.metric("Valid records", f"{quality['valid_rows']:,}")
+    z.metric("Removed records", f"{quality['removed_rows']:,}")
+
+    st.progress(max(0, min(1, quality["score"] / 100)))
+
+    st.caption(
+        "The quality score reflects the validation checks performed "
+        "by VENTUREMIND. It does not guarantee that every source record "
+        "is complete or accurate."
+    )
+
+    st.divider()
+
+    # RECOMMENDATIONS
+    st.markdown("### 06 · Your business priorities")
+
+    if findings:
+
+        for index, item in enumerate(findings[:3], start=1):
+
+            with st.container(border=True):
+
+                st.markdown(
+                    f"#### {index}. {item.get('title', 'Business finding')}"
+                )
+
+                st.caption(
+                    f"Priority: {item.get('level', 'Unclassified')}"
+                )
+
+                st.write(
+                    item.get(
+                        "evidence",
+                        "No supporting evidence available."
+                    )
+                )
+
+                st.success(
+                    "Suggested action: " + str(
+                        item.get("action", "Review this finding.")
+                    )
+                )
+
+                st.caption(
+                    "Limitation: " + str(
+                        item.get(
+                            "limitation",
+                            "No additional limitation provided."
+                        )
+                    )
+                )
+
+    else:
+        st.info(
+            "More sales records are needed to generate business priorities."
+        )
+
+    st.divider()
+
+    # DOWNLOAD REPORT
+    st.markdown("### 07 · Download your report")
+
+    st.write(
+        "Download a printable PDF containing your business snapshot, "
+        "sales performance, menu insights, profitability, data quality "
+        "and recommended priorities."
+    )
+
+    # CREATE PDF IN MEMORY
+    def make_health_report():
+
+        buffer = BytesIO()
+
+        doc = SimpleDocTemplate(
+            buffer,
+            pagesize=A4,
+            rightMargin=18 * mm,
+            leftMargin=18 * mm,
+            topMargin=18 * mm,
+            bottomMargin=18 * mm
+        )
+
+        styles = getSampleStyleSheet()
+
+        styles.add(ParagraphStyle(
+            name="VMTitle",
+            parent=styles["Title"],
+            fontSize=23,
+            leading=28,
+            textColor=colors.HexColor("#30265A"),
+            alignment=TA_LEFT,
+            spaceAfter=8
+        ))
+
+        styles.add(ParagraphStyle(
+            name="VMSection",
+            parent=styles["Heading2"],
+            fontSize=13,
+            leading=17,
+            textColor=colors.HexColor("#51418A"),
+            spaceBefore=13,
+            spaceAfter=7
+        ))
+
+        styles.add(ParagraphStyle(
+            name="VMBody",
+            parent=styles["BodyText"],
+            fontSize=9,
+            leading=14,
+            spaceAfter=5
+        ))
+
+        styles.add(ParagraphStyle(
+            name="VMSmall",
+            parent=styles["BodyText"],
+            fontSize=8,
+            leading=11,
+            textColor=colors.HexColor("#555555")
+        ))
+
+        story = []
+
+        def para(value, style="VMBody"):
+            return Paragraph(escape(str(value)), styles[style])
+
+        def add_section(title):
+            story.append(Paragraph(title, styles["VMSection"]))
+
+        def add_table(rows):
+
+            table = Table(
+                rows,
+                colWidths=[65 * mm, 95 * mm],
+                repeatRows=1
+            )
+
+            table.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0),
+                 colors.HexColor("#30265A")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
+                ("FONTSIZE", (0, 0), (-1, -1), 9),
+                ("LEADING", (0, 0), (-1, -1), 13),
+                ("BACKGROUND", (0, 1), (-1, -1),
+                 colors.HexColor("#F4F2FA")),
+                ("GRID", (0, 0), (-1, -1), 0.4,
+                 colors.HexColor("#DDD9EA")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 7),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ]))
+
+            story.append(table)
+            story.append(Spacer(1, 7))
+
+        # TITLE
+        story.append(Paragraph(
+            "VENTUREMIND",
+            styles["VMTitle"]
+        ))
+
+        story.append(Paragraph(
+            "Business Health Report",
+            styles["Heading2"]
+        ))
+
+        story.append(para(
+            f"Report period: {report_period}"
+        ))
+
+        story.append(para(
+            f"Generated: {datetime.now().strftime('%d %B %Y')}"
+        ))
+
+        story.append(HRFlowable(
+            width="100%",
+            color=colors.HexColor("#7965E8"),
+            thickness=1.2,
+            spaceBefore=8,
+            spaceAfter=8
+        ))
+
+        # BUSINESS SNAPSHOT
+        add_section("01. Business snapshot")
+
+        add_table([
+            ["Metric", "Result"],
+            ["Total revenue", f"INR {metrics['revenue']:,.2f}"],
+            ["Orders", f"{metrics['orders']:,}"],
+            ["Items sold", f"{metrics['items']:,.0f}"],
+            ["Average order value", f"INR {metrics['aov']:,.2f}"],
+        ])
+
+        # SALES
+        add_section("02. Sales performance")
+
+        if trends.get("best_day") is not None:
+
+            add_table([
+                ["Sales indicator", "Result"],
+                [
+                    "Strongest sales day",
+                    pd.to_datetime(
+                        trends["best_day"]["Date"]
+                    ).strftime("%d %b %Y")
+                    + f" — INR {trends['best_day']['Revenue']:,.2f}"
+                ],
+                [
+                    "Lowest sales day",
+                    pd.to_datetime(
+                        trends["worst_day"]["Date"]
+                    ).strftime("%d %b %Y")
+                    + f" — INR {trends['worst_day']['Revenue']:,.2f}"
+                ],
+                [
+                    "Weekday average",
+                    f"INR {trends['weekday_avg']:,.2f}"
+                ],
+                [
+                    "Weekend average",
+                    f"INR {trends['weekend_avg']:,.2f}"
+                ],
+            ])
+
+        else:
+            story.append(para(
+                "There are not enough sales dates for trend analysis."
+            ))
+
+        # MENU
+        add_section("03. Menu performance")
+
+        if revenue_leader is not None:
+
+            add_table([
+                ["Menu indicator", "Result"],
+                [
+                    "Revenue leader",
+                    f"{revenue_leader['item']} — "
+                    f"INR {revenue_leader['Revenue']:,.2f}"
+                ],
+                [
+                    "Bestseller",
+                    f"{bestseller['item']} — "
+                    f"{bestseller['Quantity_Sold']:,.0f} units"
+                ],
+                [
+                    "Lowest sales volume",
+                    f"{lowest_seller['item']} — "
+                    f"{lowest_seller['Quantity_Sold']:,.0f} units"
+                ],
+            ])
+
+        else:
+            story.append(para("Menu data unavailable."))
+
+        # PROFIT
+        add_section("04. Profitability")
+
+        if profit["available"]:
+
+            add_table([
+                ["Financial indicator", "Result"],
+                [
+                    "Gross profit",
+                    f"INR {profit['gross_profit']:,.2f}"
+                ],
+                [
+                    "Gross margin",
+                    f"{profit['margin']:.1f}%"
+                ],
+            ])
+
+            story.append(para(
+                "Gross profit uses supplied ingredient costs only. "
+                "It is not net profit and excludes rent, salaries, "
+                "utilities, taxes and other operating expenses.",
+                "VMSmall"
+            ))
+
+        else:
+            story.append(para(
+                "Profitability unavailable: matching ingredient-cost "
+                "data was not supplied."
+            ))
+
+        # DATA QUALITY
+        add_section("05. Data reliability")
+
+        add_table([
+            ["Validation indicator", "Result"],
+            ["Data quality score", f"{quality['score']:.1f}%"],
+            ["Valid records", f"{quality['valid_rows']:,}"],
+            ["Removed records", f"{quality['removed_rows']:,}"],
+            ["Total uploaded records", f"{quality['total_rows']:,}"],
+        ])
+
+        # RECOMMENDATIONS
+        add_section("06. Business priorities")
+
+        if findings:
+
+            for index, item in enumerate(findings[:3], start=1):
+
+                story.append(Paragraph(
+                    f"{index}. {escape(str(item.get('title', 'Business finding')))}",
+                    styles["Heading3"]
+                ))
+
+                story.append(para(
+                    "Priority: " + str(
+                        item.get("level", "Unclassified")
+                    )
+                ))
+
+                story.append(para(
+                    "Evidence: " + str(
+                        item.get("evidence", "Not available")
+                    )
+                ))
+
+                story.append(para(
+                    "Suggested action: " + str(
+                        item.get("action", "Review this finding.")
+                    )
+                ))
+
+                story.append(para(
+                    "Limitation: " + str(
+                        item.get("limitation", "Not specified")
+                    ),
+                    "VMSmall"
+                ))
+
+                story.append(Spacer(1, 7))
+
+        else:
+            story.append(para(
+                "More records are needed to generate business priorities."
+            ))
+
+        # DISCLAIMER
+        add_section("Important information")
+
+        story.append(para(
+            "This report is based on the sales records uploaded to "
+            "VENTUREMIND. Findings and recommendations are decision "
+            "support, not guaranteed outcomes or professional financial "
+            "advice. Verify important decisions against your original "
+            "records and business context."
+        ))
+
+        story.append(para(
+            "Gross profit calculations use supplied ingredient costs only. "
+            "No net profit calculation is provided."
+        ))
+
+        doc.build(story)
+
+        return buffer.getvalue()
+
+    try:
+
+        pdf_bytes = make_health_report()
+
+        st.download_button(
+            label="📄 Download Business Health Report (PDF)",
+            data=pdf_bytes,
+            file_name="VENTUREMIND_Business_Health_Report.pdf",
+            mime="application/pdf",
+            type="primary",
+            use_container_width=True
+        )
+
+        st.success("Your report is ready to download.")
+
+    except Exception as e:
+
+        st.error(
+            "The PDF could not be generated. "
+            "Please check the app logs for details."
+        )
+
 elif page == "AI Analyst":
 
     # PAGE HEADER
