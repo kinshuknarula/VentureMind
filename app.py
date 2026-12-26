@@ -10,7 +10,8 @@ from ai_engine import answer_business_question
 
 st.set_page_config(page_title="VENTUREMIND", page_icon="📊", layout="wide")
 
-
+st.image("venturemind_logo.png", width=45)
+st.caption("VENTUREMIND · Made by Kinshuk Narula | Grade 9")
 st.markdown("""
 <style>
 :root {
@@ -2691,4 +2692,4 @@ elif page == "AI Analyst":
         "Verify important findings against your original business records."
     )
 st.divider()
-st.caption("VENTUREMIND · Decision support based on uploaded records. Verify important business decisions with your own context.")
+st.caption("VENTUREMIND · Made by Kinshuk Narula | Grade 9")
