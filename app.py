@@ -563,165 +563,177 @@ if page == "Home":
     )
 
 
+
 elif page == "Sales Analytics":
 
-    st.title("📈 Sales Intelligence")
-    st.caption("Explore your revenue performance and discover sales patterns.")
+    # HEADER
+    st.markdown("""
+    <div class="vm-hero">
+        <div class="vm-hero-kicker">VENTUREMIND · BUSINESS INTELLIGENCE</div>
+        <div class="vm-hero-title">Sales Analytics</div>
+        <div class="vm-hero-description">
+            Understand your revenue, track sales patterns and compare performance.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    # KPI OVERVIEW
-    st.markdown("### Performance overview")
+    # KEY METRICS
+    st.markdown("### 📊 Sales performance")
 
     a, b, c, d = st.columns(4)
 
-    a.metric("Total revenue", f"₹{metrics['revenue']:,.2f}")
-    b.metric("Total orders", f"{metrics['orders']:,}")
-    c.metric("Items sold", f"{metrics['items']:,.0f}")
-    d.metric("Average order value", f"₹{metrics['aov']:,.2f}")
+    a.metric("💰 Total revenue", f"₹{metrics['revenue']:,.2f}")
+    b.metric("🧾 Total orders", f"{metrics['orders']:,}")
+    c.metric("📦 Items sold", f"{metrics['items']:,.0f}")
+    d.metric("🛍️ Average order", f"₹{metrics['aov']:,.2f}")
 
     st.markdown("")
 
     # REVENUE CHART
-    st.markdown("### Revenue over time")
+    with st.container(border=True):
+        st.markdown("### 📈 Revenue over time")
+        st.caption("Explore your daily revenue performance.")
 
-    if not daily.empty:
-        import plotly.graph_objects as go
+        if not daily.empty:
+            import plotly.graph_objects as go
 
-        fig = go.Figure()
+            fig = go.Figure()
 
-        fig.add_trace(go.Scatter(
-            x=daily["Date"],
-            y=daily["Revenue"],
-            mode="lines+markers",
-            name="Daily revenue",
-            line=dict(color="#9885FF", width=3),
-            marker=dict(size=7),
-            fill="tozeroy",
-            fillcolor="rgba(152,133,255,0.12)",
-            hovertemplate=(
-                "<b>%{x|%d %b %Y}</b><br>"
-                "Revenue: ₹%{y:,.2f}<extra></extra>"
+            fig.add_trace(go.Scatter(
+                x=daily["Date"],
+                y=daily["Revenue"],
+                mode="lines+markers",
+                name="Daily revenue",
+                line=dict(color="#9885FF", width=3),
+                marker=dict(size=7, color="#B8A9FF"),
+                fill="tozeroy",
+                fillcolor="rgba(152,133,255,0.12)",
+                hovertemplate=(
+                    "<b>%{x|%d %b %Y}</b><br>"
+                    "Revenue: ₹%{y:,.2f}"
+                    "<extra></extra>"
+                )
+            ))
+
+            fig.update_layout(
+                template="plotly_dark",
+                height=390,
+                margin=dict(l=10, r=10, t=20, b=10),
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                showlegend=False,
+                hovermode="x unified",
+                yaxis_title="Revenue (₹)",
+                xaxis_title=None,
+                font=dict(color="#C8CBE0")
             )
-        ))
 
-        fig.update_layout(
-            template="plotly_dark",
-            height=390,
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            margin=dict(l=10, r=10, t=20, b=10),
-            font=dict(color="#C8CBE0"),
-            hovermode="x unified",
-            xaxis_title=None,
-            yaxis_title="Revenue (₹)",
-            xaxis_rangeslider_visible=True,
-        )
+            fig.update_xaxes(
+                showgrid=False,
+                rangeslider_visible=True
+            )
 
-        fig.update_xaxes(showgrid=False)
-        fig.update_yaxes(gridcolor="rgba(160,160,190,0.12)")
+            fig.update_yaxes(
+                gridcolor="rgba(160,160,190,0.12)",
+                zeroline=False
+            )
 
-        st.plotly_chart(
-            fig,
-            use_container_width=True,
-            config={"displayModeBar": True}
-        )
+            st.plotly_chart(
+                fig,
+                use_container_width=True,
+                config={"displayModeBar": False}
+            )
+        else:
+            st.info("No daily sales records available.")
 
-    else:
-        st.info("No daily revenue data is available.")
+    st.markdown("")
 
     # PERIOD COMPARISON
-    st.markdown("### 🔄 Period comparison")
-
-    if comparison:
-
-        p1, p2, p3 = st.columns(3)
-
-        p1.metric(
-            "Earlier daily revenue",
-            f"₹{comparison['avg_daily_revenue_1']:,.2f}"
+    with st.container(border=True):
+        st.markdown("### ⚖️ Sales period comparison")
+        st.caption(
+            "Compare the earlier and more recent parts of your sales history."
         )
 
-        p2.metric(
-            "Recent daily revenue",
-            f"₹{comparison['avg_daily_revenue_2']:,.2f}",
-            (
+        if comparison:
+            x, y, z = st.columns(3)
+
+            x.metric(
+                "Earlier daily revenue",
+                f"₹{comparison['avg_daily_revenue_1']:,.2f}"
+            )
+
+            y.metric(
+                "Recent daily revenue",
+                f"₹{comparison['avg_daily_revenue_2']:,.2f}",
                 f"{comparison['daily_revenue_change']:+.1f}%"
                 if comparison["daily_revenue_change"] is not None
                 else None
             )
-        )
 
-        p3.metric(
-            "Recent average order value",
-            f"₹{comparison['aov_2']:,.2f}"
-        )
+            z.metric(
+                "Recent average order",
+                f"₹{comparison['aov_2']:,.2f}"
+            )
 
-        st.caption(
-            "The comparison uses average daily revenue to account "
-            "for differences in the length of each period."
-        )
+            st.divider()
 
-        with st.expander("View menu-level period comparison"):
+            st.markdown("**Menu item changes between periods**")
+
             st.dataframe(
                 comparison["menu_comparison"],
                 use_container_width=True,
                 hide_index=True
             )
+        else:
+            st.info(
+                "At least two distinct sales dates are needed "
+                "for period comparison."
+            )
 
-    else:
-        st.info(
-            "At least two distinct sales dates are needed "
-            "for period comparison."
-        )
+    st.markdown("")
 
     # SALES TREND HIGHLIGHTS
-    st.markdown("### 📅 Sales trend highlights")
+    with st.container(border=True):
+        st.markdown("### 🔎 Sales trend highlights")
 
-    if trends.get("best_day") is not None:
+        if trends.get("best_day") is not None:
+            best_day = trends["best_day"]
+            worst_day = trends["worst_day"]
 
-        t1, t2 = st.columns(2)
+            t1, t2 = st.columns(2)
 
-        with t1:
-            with st.container(border=True):
-                st.markdown("#### 🏆 Best sales day")
-                st.subheader(
-                    pd.to_datetime(
-                        trends["best_day"]["Date"]
-                    ).strftime("%d %B %Y")
-                )
-                st.metric(
-                    "Revenue",
-                    f"₹{trends['best_day']['Revenue']:,.2f}"
-                )
+            t1.metric(
+                "🏆 Strongest sales day",
+                pd.to_datetime(best_day["Date"]).strftime("%d %b %Y"),
+                f"₹{best_day['Revenue']:,.2f}"
+            )
 
-        with t2:
-            with st.container(border=True):
-                st.markdown("#### 📉 Lowest sales day")
-                st.subheader(
-                    pd.to_datetime(
-                        trends["worst_day"]["Date"]
-                    ).strftime("%d %B %Y")
-                )
-                st.metric(
-                    "Revenue",
-                    f"₹{trends['worst_day']['Revenue']:,.2f}"
-                )
+            t2.metric(
+                "📉 Lowest sales day",
+                pd.to_datetime(worst_day["Date"]).strftime("%d %b %Y"),
+                f"₹{worst_day['Revenue']:,.2f}"
+            )
 
-        st.markdown("#### Weekday vs weekend")
+            st.divider()
 
-        w1, w2 = st.columns(2)
+            st.markdown("**Weekday vs weekend performance**")
 
-        w1.metric(
-            "Average weekday revenue",
-            f"₹{trends['weekday_avg']:,.2f}"
-        )
+            w1, w2 = st.columns(2)
 
-        w2.metric(
-            "Average weekend revenue",
-            f"₹{trends['weekend_avg']:,.2f}"
-        )
+            w1.metric(
+                "Weekday average",
+                f"₹{trends['weekday_avg']:,.2f}"
+            )
 
-    else:
-        st.info("More sales records are needed to identify trends.")
+            w2.metric(
+                "Weekend average",
+                f"₹{trends['weekend_avg']:,.2f}"
+            )
+
+        else:
+            st.info("More sales dates are needed for trend insights.")
+
 
 elif page == "Menu Intelligence":
     st.title("Menu Intelligence")
