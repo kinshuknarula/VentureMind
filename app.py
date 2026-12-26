@@ -18,7 +18,7 @@ col1, col2 = st.columns([0.15, 0.85], vertical_alignment="center")
 
 with col1:
     if logo_path.exists():
-        st.image(str(logo_path), width=55)
+        st.image(str(logo_path), width=100)
 
 with col2:
     st.markdown(
@@ -211,8 +211,10 @@ init_state()
 # Header and persistent upload entry point
 head_l, head_r = st.columns([5, 2])
 with head_l:
-    st.markdown('<div class="vm-brand">VENTUREMIND</div>', unsafe_allow_html=True)
-    st.markdown('<div class="vm-sub">Your business data. Your next big decision.</div>', unsafe_allow_html=True)
+    st.markdown(
+    '<div class="vm-sub">Your business data. Your next big decision.</div>',
+    unsafe_allow_html=True
+)
 with head_r:
     with st.popover("⬆️ Upload Data", use_container_width=True):
         st.markdown("**Sales data**")
