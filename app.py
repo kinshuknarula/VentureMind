@@ -1829,25 +1829,171 @@ elif page == "Data Quality":
         "Issue counts may overlap when a record has multiple problems."
     )
 
+
 elif page == "AI Analyst":
-    st.title("AI Business Analyst")
-    st.caption("Ask questions about your uploaded business data.")
+
+    # PAGE HEADER
+    st.markdown("""
+    <div class="vm-hero">
+        <div class="vm-hero-kicker">VENTUREMIND · GEMINI AI INTELLIGENCE</div>
+        <div class="vm-hero-title">Meet your business analyst.</div>
+        <div class="vm-hero-subtitle">
+            Ask questions, uncover opportunities and understand your
+            business performance through intelligent data analysis.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # CHAT STATE
     if "ai_messages" not in st.session_state:
         st.session_state.ai_messages = []
-    for msg in st.session_state.ai_messages:
-        with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
-    prompt = st.chat_input("Ask about revenue, menu performance, gross profit or trends...")
+
+    if "ai_pending_prompt" not in st.session_state:
+        st.session_state.ai_pending_prompt = None
+
+    # BUSINESS CONTEXT
+    st.subheader("Your business context")
+
+    menu_revenue = (
+        float(products["Revenue"].sum())
+        if not products.empty else 0
+    )
+
+    menu_count = len(products)
+
+    a, b, c = st.columns(3)
+
+    a.metric("Menu revenue", f"₹{menu_revenue:,.2f}")
+    b.metric("Menu items analysed", f"{menu_count:,}")
+
+    if profit["available"]:
+        c.metric(
+            "Gross profit",
+            f"₹{profit['gross_profit']:,.2f}"
+        )
+    else:
+        c.metric("Gross profit", "Unavailable")
+
+    st.divider()
+
+    # CHAT HEADER
+    chat_left, chat_right = st.columns([5, 1])
+
+    with chat_left:
+        st.subheader("AI Business Analyst")
+        st.caption("Powered by Gemini · Answers based on your uploaded business data")
+
+    with chat_right:
+        if st.button("＋ New chat", use_container_width=True):
+            st.session_state.ai_messages = []
+            st.session_state.ai_pending_prompt = None
+            st.rerun()
+
+    # WELCOME SCREEN
+    if not st.session_state.ai_messages:
+
+        st.markdown("""
+        <div class="vm-panel">
+            <h3>What would you like to understand today?</h3>
+            <p>
+                Your business data contains valuable insights.
+                Ask a question and let VENTUREMIND help you explore them.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+
+        st.markdown("#### Suggested questions")
+
+        suggestions = [
+            "Which menu item generates the most revenue?",
+            "What are my biggest business opportunities?",
+            "Explain my sales trends.",
+            "Which items have the best gross profit?",
+            "What should I focus on improving?",
+            "Summarise my business performance."
+        ]
+
+        for i in range(0, len(suggestions), 2):
+
+            left, right = st.columns(2)
+
+            with left:
+                if st.button(
+                    suggestions[i],
+                    key=f"ai_suggestion_{i}",
+                    use_container_width=True
+                ):
+                    st.session_state.ai_pending_prompt = suggestions[i]
+                    st.rerun()
+
+            if i + 1 < len(suggestions):
+                with right:
+                    if st.button(
+                        suggestions[i + 1],
+                        key=f"ai_suggestion_{i+1}",
+                        use_container_width=True
+                    ):
+                        st.session_state.ai_pending_prompt = suggestions[i + 1]
+                        st.rerun()
+
+    # CONVERSATION HISTORY
+    else:
+
+        for index, msg in enumerate(st.session_state.ai_messages):
+
+            with st.chat_message(msg["role"]):
+
+                st.markdown(msg["content"])
+
+    # CHAT INPUT
+    prompt = st.chat_input(
+        "Ask anything about your business...",
+        key="ai_chat_input"
+    )
+
+    # SUGGESTED PROMPT HANDLING
+    if st.session_state.ai_pending_prompt:
+        prompt = st.session_state.ai_pending_prompt
+        st.session_state.ai_pending_prompt = None
+
+    # PROCESS QUESTION
     if prompt:
-        st.session_state.ai_messages.append({"role": "user", "content": prompt})
+
+        st.session_state.ai_messages.append({
+            "role": "user",
+            "content": prompt
+        })
+
         with st.chat_message("user"):
             st.markdown(prompt)
+
         with st.chat_message("assistant"):
-            with st.spinner("Analysing..."):
-                response = answer_business_question(prompt, prepared)
+
+            with st.spinner("VENTUREMIND is analysing your business data..."):
+
+                try:
+                    response = answer_business_question(prompt, prepared)
+
+                except Exception as e:
+                    response = (
+                        "I couldn't complete that analysis. "
+                        "Please try again. Technical details: "
+                        + str(e)
+                    )
+
             st.markdown(response)
-        st.session_state.ai_messages.append({"role": "assistant", "content": response})
+
+        st.session_state.ai_messages.append({
+            "role": "assistant",
+            "content": response
+        })
+
         st.rerun()
 
+    # CHAT FOOTER
+    st.caption(
+        "AI-generated business analysis may contain errors. "
+        "Verify important findings against your original business records."
+    )
 st.divider()
 st.caption("VENTUREMIND · Decision support based on uploaded records. Verify important business decisions with your own context.")
